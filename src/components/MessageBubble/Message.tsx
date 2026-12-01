@@ -72,6 +72,10 @@ import {
   useRerenderAt,
 } from '../../hooks/useMessageTranslation';
 import TranslatedMessageBody from './TranslatedMessageBody';
+import {
+  MachineTranslationNotice,
+  showsMachineTranslationNotice,
+} from './MachineTranslationNotice';
 import { useT } from '../../i18n/useT';
 import QuickReplies from './QuickReplies';
 import {
@@ -1133,6 +1137,10 @@ const Message: React.FC<MessageProps> = forwardRef<
                       accentColor={config?.colors?.primary}
                     >
                       {body}
+                      {/* Own messages show the original, not a translation. */}
+                      {!isUser && showsMachineTranslationNotice(config) && (
+                        <MachineTranslationNotice />
+                      )}
                     </TranslatedMessageBody>
                   );
                 })()

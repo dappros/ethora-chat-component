@@ -158,3 +158,37 @@ describe('Message - reader-picked translate mode overrides the host default', ()
     expect(container.textContent).toContain('hello');
   });
 });
+
+describe('Message - machine translation notice (auto mode)', () => {
+  const NOTICE = 'Machine translation · may contain errors';
+
+  it('shows the notice under an incoming translated message', () => {
+    const { getByText } = renderMessage(makeMessage(), false, autoConfig);
+
+    const translation = getByText('olá');
+    const notice = getByText(NOTICE);
+    expect(
+      translation.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('not on the sender\'s own message, which shows the original', () => {
+    const { queryByText } = renderMessage(makeMessage(), true, autoConfig);
+    expect(queryByText(NOTICE)).toBeNull();
+  });
+
+  it('not on a message that was not translated', () => {
+    const message = makeMessage({ body: 'olá', langSource: 'pt' });
+    const { queryByText } = renderMessage(message, false, autoConfig);
+    expect(queryByText(NOTICE)).toBeNull();
+  });
+
+  it('not when the host turns it off', () => {
+    const { getByText, queryByText } = renderMessage(makeMessage(), false, {
+      ...autoConfig,
+      showMachineTranslationNotice: false,
+    });
+    expect(getByText('olá')).toBeTruthy();
+    expect(queryByText(NOTICE)).toBeNull();
+  });
+});

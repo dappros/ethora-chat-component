@@ -2,6 +2,10 @@ import React, { FC, useCallback, useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { IConfig, IMessage } from '../../types/types';
 import { CustomDivider } from './CustomDivider';
+import {
+  MachineTranslationNotice,
+  showsMachineTranslationNotice,
+} from './MachineTranslationNotice';
 import { CustomMessageText } from '../styled/StyledComponents';
 import { useT } from '../../i18n/useT';
 import { useAppDispatch } from '../../hooks/hooks';
@@ -79,7 +83,6 @@ const MessageTranslate: FC<MessageTranslateProps> = ({
   const dispatch = useAppDispatch();
   const [phase, setPhase] = useState<Phase>('idle');
   const [translated, setTranslated] = useState<string | null>(null);
-  const [showOriginal, setShowOriginal] = useState(false);
 
   const translates = config?.translates;
   const originalText = String(message?.body || '');
@@ -183,9 +186,17 @@ const MessageTranslate: FC<MessageTranslateProps> = ({
 
   if (!shouldShow) return null;
 
+  const reveal = () => {
+    if (translated && (hasHostTranslate || !resolved.hasTranslation)) {
+      setPhase('done');
+      return;
+    }
+    runTranslate();
+  };
+
   if (phase === 'idle') {
     return (
-      <TranslateLink $color={linkColor} onClick={runTranslate}>
+      <TranslateLink $color={linkColor} onClick={reveal}>
         {t('action.translate')}
       </TranslateLink>
     );
@@ -207,7 +218,6 @@ const MessageTranslate: FC<MessageTranslateProps> = ({
     );
   }
 
-  // phase === 'done'
   return (
     <>
       <CustomDivider
@@ -215,14 +225,10 @@ const MessageTranslate: FC<MessageTranslateProps> = ({
         $configColorUser={config?.colors?.secondary}
         $configColor={config?.colors?.primary}
       />
-      <CustomMessageText>
-        {showOriginal ? originalText : translated}
-      </CustomMessageText>
-      <TranslateLink
-        $color={linkColor}
-        onClick={() => setShowOriginal((v) => !v)}
-      >
-        {showOriginal ? t('action.translate') : t('action.showOriginal')}
+      <CustomMessageText>{translated}</CustomMessageText>
+      {showsMachineTranslationNotice(config) && <MachineTranslationNotice />}
+      <TranslateLink $color={linkColor} onClick={() => setPhase('idle')}>
+        {t('action.showOriginal')}
       </TranslateLink>
     </>
   );

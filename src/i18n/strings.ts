@@ -231,6 +231,7 @@ const en: UiStringTable = {
   'status.noInternet': 'No internet connection',
   'translation.translating': 'Translating…',
   'translation.failed': 'Could not translate',
+  'translation.machineNotice': 'Machine translation · may contain errors',
   'translation.enableToggleLabel': 'Translate my messages',
   'translation.enableToggleDisclaimer':
     'If translations were not enabled, only new messages sent from now on will be translated.',
@@ -727,6 +728,7 @@ const fr: UiStringTable = {
   'status.noInternet': 'Pas de connexion internet',
   'translation.translating': 'Traduction…',
   'translation.failed': 'Traduction impossible',
+  'translation.machineNotice': 'Traduction automatique · peut contenir des erreurs',
   'translation.enableToggleLabel': 'Traduire mes messages',
   'translation.enableToggleDisclaimer':
     "Si les traductions n'étaient pas activées, seuls les nouveaux messages envoyés à partir de maintenant seront traduits.",
@@ -1228,6 +1230,7 @@ const es: UiStringTable = {
   'status.noInternet': 'Sin conexión a internet',
   'translation.translating': 'Traduciendo…',
   'translation.failed': 'No se pudo traducir',
+  'translation.machineNotice': 'Traducción automática · puede contener errores',
   'translation.enableToggleLabel': 'Traducir mis mensajes',
   'translation.enableToggleDisclaimer':
     'Si las traducciones no estaban activadas, solo se traducirán los mensajes nuevos enviados a partir de ahora.',
@@ -1725,6 +1728,7 @@ const pt: UiStringTable = {
   'status.noInternet': 'Sem ligação à internet',
   'translation.translating': 'A traduzir…',
   'translation.failed': 'Não foi possível traduzir',
+  'translation.machineNotice': 'Tradução automática · pode conter erros',
   'translation.enableToggleLabel': 'Traduzir minhas mensagens',
   'translation.enableToggleDisclaimer':
     'Se as traduções não estavam ativadas, apenas as novas mensagens enviadas a partir de agora serão traduzidas.',
@@ -2223,6 +2227,7 @@ const ht: UiStringTable = {
   'status.noInternet': 'Pa gen koneksyon entènèt',
   'translation.translating': 'Ap tradui…',
   'translation.failed': 'Pa t kapab tradui',
+  'translation.machineNotice': 'Tradiksyon otomatik · ka gen erè',
   'translation.enableToggleLabel': 'Tradui mesaj mwen yo',
   'translation.enableToggleDisclaimer':
     'Si tradiksyon yo pa t aktive, se sèlman nouvo mesaj ou voye apati kounye a ki pral tradui.',
@@ -2718,6 +2723,7 @@ const zh: UiStringTable = {
   'status.noInternet': '无网络连接',
   'translation.translating': '翻译中…',
   'translation.failed': '无法翻译',
+  'translation.machineNotice': '机器翻译 · 可能有误',
   'translation.enableToggleLabel': '翻译我的消息',
   'translation.enableToggleDisclaimer':
     '如果之前未启用翻译，只有从现在开始发送的新消息才会被翻译。',

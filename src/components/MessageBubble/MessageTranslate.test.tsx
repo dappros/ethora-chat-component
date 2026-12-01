@@ -271,3 +271,103 @@ describe('MessageTranslate - resolution order', () => {
     await waitFor(() => expect(screen.getByText('Could not translate')).toBeTruthy());
   });
 });
+
+describe('MessageTranslate - "Show original" and the machine translation notice', () => {
+  const NOTICE = 'Machine translation · may contain errors';
+  const attachedMessage = () =>
+    makeMessage({
+      translations: {
+        en: { translatedText: 'Hello everyone', language: 'en', languageName: 'English' },
+      },
+    });
+
+  beforeEach(() => {
+    fetchTranslationMock.mockReset();
+  });
+
+  // The bubble body above this component is already the original in manual
+  // mode. "Show original" used to swap the original in under the divider -
+  // the same text twice, translation block still open. It now collapses the
+  // block back to the "Translate" link, as in the RN SDK.
+  it('"Show original" closes the translation instead of printing the original a second time', async () => {
+    const message = attachedMessage();
+    const { container } = renderTranslate(message, baseConfig);
+
+    fireEvent.click(screen.getByText('Translate'));
+    await waitFor(() => expect(screen.getByText('Hello everyone')).toBeTruthy());
+
+    fireEvent.click(screen.getByText('Show original'));
+
+    expect(screen.queryByText('Hello everyone')).toBeNull();
+    expect(screen.queryByText('Show original')).toBeNull();
+    expect(container.textContent).not.toContain(message.body);
+    expect(screen.getByText('Translate')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Translate'));
+    await waitFor(() => expect(screen.getByText('Hello everyone')).toBeTruthy());
+  });
+
+  it('re-opening a host translation does not call the host translator again', async () => {
+    const onTranslate = vi.fn().mockResolvedValue('hello from host');
+    const config = {
+      ...baseConfig,
+      translates: { ...baseConfig.translates, onTranslate },
+    };
+
+    renderTranslate(makeMessage(), config);
+    fireEvent.click(screen.getByText('Translate'));
+    await waitFor(() => expect(screen.getByText('hello from host')).toBeTruthy());
+
+    fireEvent.click(screen.getByText('Show original'));
+    expect(screen.queryByText('hello from host')).toBeNull();
+
+    fireEvent.click(screen.getByText('Translate'));
+    expect(screen.getByText('hello from host')).toBeTruthy();
+    expect(onTranslate).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the notice between the translation and "Show original", and hides it with the translation', async () => {
+    renderTranslate(attachedMessage(), baseConfig);
+    expect(screen.queryByText(NOTICE)).toBeNull();
+
+    fireEvent.click(screen.getByText('Translate'));
+    await waitFor(() => expect(screen.getByText('Hello everyone')).toBeTruthy());
+
+    const translation = screen.getByText('Hello everyone');
+    const notice = screen.getByText(NOTICE);
+    const showOriginal = screen.getByText('Show original');
+    expect(
+      translation.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      notice.compareDocumentPosition(showOriginal) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    fireEvent.click(showOriginal);
+    expect(screen.queryByText(NOTICE)).toBeNull();
+  });
+
+  it('does not show the notice when the host turns it off', async () => {
+    const config = {
+      ...baseConfig,
+      translates: { ...baseConfig.translates, showMachineTranslationNotice: false },
+    };
+    renderTranslate(attachedMessage(), config);
+
+    fireEvent.click(screen.getByText('Translate'));
+    await waitFor(() => expect(screen.getByText('Hello everyone')).toBeTruthy());
+    expect(screen.queryByText(NOTICE)).toBeNull();
+  });
+
+  it('shows the notice in the reader\'s interface language', async () => {
+    const config = { ...baseConfig, i18n: { locale: 'es' } };
+    renderTranslate(attachedMessage(), config);
+
+    fireEvent.click(screen.getByText('Traducir'));
+    await waitFor(() => expect(screen.getByText('Hello everyone')).toBeTruthy());
+    expect(
+      screen.getByText('Traducción automática · puede contener errores')
+    ).toBeTruthy();
+    expect(screen.getByText('Ver original')).toBeTruthy();
+  });
+});
