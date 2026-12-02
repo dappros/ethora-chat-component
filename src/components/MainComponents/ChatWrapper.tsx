@@ -85,7 +85,6 @@ const ChatWrapper: FC<ChatWrapperProps> = ({
   const [isSmallScreen, setIsSmallScreen] = useState(
     () => typeof window !== 'undefined' && window.innerWidth < 768
   );
-  const [isRouteActive, setIsRouteActive] = useState(true);
 
   const conferenceServer = config?.xmppSettings?.conference;
 
@@ -274,27 +273,34 @@ const ChatWrapper: FC<ChatWrapperProps> = ({
     !isRoomsRetryLoaderVisible &&
     user.xmppPassword !== '' &&
     user.xmppUsername !== '' &&
-    isRouteActive &&
     !showShell;
 
   useLoaderDebug('chat-wrapper-connecting-loader', isConnectingLoaderVisible);
   useLoaderDebug('chat-wrapper-retry-loader', isRoomsRetryLoaderVisible);
   useLoaderDebug('chat-wrapper-startup-loader', isStartupLoaderVisible);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
+  // A host SPA can navigate while the chat stays mounted. In the multi-room
+  // layout the open conversation is then deselected; the chat itself stays on
+  // screen (a host that wants it gone unmounts it). A single-room chat has
+  // nothing else to show, so it is left alone.
+  const isSingleRoom = Boolean(config?.disableRooms);
 
-    const mountPathname = window.location.pathname;
+  useEffect(() => {
+    if (typeof window === 'undefined' || isSingleRoom) return;
+
+    let lastPathname = window.location.pathname;
 
     const syncRouteState = () => {
-      const stillOnMountRoute = window.location.pathname === mountPathname;
-      setIsRouteActive(stillOnMountRoute);
-      if (!stillOnMountRoute && activeRoomJID) {
+      if (window.location.pathname === lastPathname) return;
+      // Move the baseline here: the effect only re-runs when the active room
+      // changes, which a host that re-selects it synchronously never lets
+      // React see.
+      lastPathname = window.location.pathname;
+      if (activeRoomJID) {
         dispatch(setCurrentRoom({ roomJID: null }));
       }
     };
 
-    syncRouteState();
     const interval = window.setInterval(syncRouteState, 250);
     window.addEventListener('popstate', syncRouteState);
     window.addEventListener('hashchange', syncRouteState);
@@ -304,7 +310,7 @@ const ChatWrapper: FC<ChatWrapperProps> = ({
       window.removeEventListener('popstate', syncRouteState);
       window.removeEventListener('hashchange', syncRouteState);
     };
-  }, [activeRoomJID, dispatch]);
+  }, [activeRoomJID, dispatch, isSingleRoom]);
 
   //upd logic to use
   // const queueMessageLoader = useCallback(
@@ -404,10 +410,6 @@ const ChatWrapper: FC<ChatWrapperProps> = ({
       );
     }
     return <LoginForm config={config} />;
-  }
-
-  if (!isRouteActive) {
-    return null;
   }
 
   // No rooms exist for this user after init finished - the shell would just
