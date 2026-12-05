@@ -534,6 +534,11 @@ export interface IConfig {
      * 'auto' is purely a display choice: it only ever reads
      * `message.translations`, whatever arrived attached to the stanza (see
      * `readerLocale` below), and never calls a translation service itself.
+     * The one request it makes goes to the chat server: when the server
+     * translates on demand (mod_translate's on_demand mode), a message with
+     * no translation in the reader's language is asked of the room when its
+     * bubble comes into view, and 'manual' asks the same on a click before
+     * trying `endpoint`.
      * 'manual' shows exactly the same thing on click, via the same lookup -
      * no host function and no `endpoint` means no network request, just the
      * translation already attached (if any). 'manual' does one thing more:

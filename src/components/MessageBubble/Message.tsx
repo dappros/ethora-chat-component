@@ -61,6 +61,7 @@ import {
 import { useXmppClient } from '../../context/xmppProvider';
 import { MessageReaction } from './MessageReaction';
 import MessageTranslate from './MessageTranslate';
+import { useOnDemandTranslation } from '../../hooks/useOnDemandTranslation';
 import { useChatSettingState } from '../../hooks/useChatSettingState';
 import { DoubleTick, LockOffIcon, SingleTick } from '../../assets/icons';
 import { parseMessageBody } from '../../helpers/parseMessageBody';
@@ -250,6 +251,15 @@ const Message: React.FC<MessageProps> = forwardRef<
     isAutoTranslate
   );
   useRerenderAt(translationDisplay.pendingUntil);
+  // On a server that translates on demand, the translation is asked for
+  // when the bubble comes into view (auto mode only, never the reader's own
+  // messages).
+  const onDemandRef = useOnDemandTranslation<HTMLDivElement>(
+    message,
+    readerLocale,
+    isAutoTranslate && !isUser,
+    client?.requestTranslationStanza
+  );
 
   // Read sender name live from usersSet so user-update stanzas trigger immediate re-render.
   // Select ONLY this sender's entry: subscribing to the whole usersSet map
@@ -1102,7 +1112,11 @@ const Message: React.FC<MessageProps> = forwardRef<
                   const mentionsForDisplay =
                     displayText === message.body ? message.mentions : undefined;
                   const body = (
-                    <div className="message-body" style={{ minWidth: 0 }}>
+                    <div
+                      className="message-body"
+                      style={{ minWidth: 0 }}
+                      ref={onDemandRef}
+                    >
                       {parseMessageBody({
                         text: displayText,
                         mentions: mentionsForDisplay,
@@ -1168,6 +1182,7 @@ const Message: React.FC<MessageProps> = forwardRef<
               message={message}
               config={config}
               isUser={isUser}
+              requestTranslation={client?.requestTranslationStanza}
             />
           )}
           {!timeInline && timeNode}

@@ -9,15 +9,27 @@ import {
 import { CustomMessageText } from '../styled/StyledComponents';
 import { useT } from '../../i18n/useT';
 import { useAppDispatch } from '../../hooks/hooks';
-import { setMessageTranslation } from '../../roomStore/roomsSlice';
+import {
+  applyTranslationUpdate,
+  setMessageTranslation,
+} from '../../roomStore/roomsSlice';
 import { resolveMessageTranslation } from '../../helpers/resolveMessageTranslation';
 import { useRerenderAt } from '../../hooks/useMessageTranslation';
 import { fetchTranslation } from '../../networking/api-requests/translate.api';
+import {
+  isOnDemandAvailable,
+  requestOnDemandTranslation,
+  TranslationRequester,
+} from '../../utils/onDemandTranslation';
+import { toBaseLanguage } from '../../helpers/toBaseLanguage';
 
 interface MessageTranslateProps {
   message: IMessage;
   isUser: boolean;
   config?: IConfig;
+  /** Asks the server for this message in one language (mod_translate's
+   * on_demand mode); the bubble passes its XMPP client's. */
+  requestTranslation?: TranslationRequester;
 }
 
 const TranslateLink = styled.span<{ $color?: string }>`
@@ -51,7 +63,10 @@ type Phase = 'idle' | 'loading' | 'awaiting' | 'done' | 'error';
  *     `resolveMessageTranslation` that auto mode uses - free, no request,
  *     and guaranteed to show exactly what auto mode would have rendered
  *     automatically for this message;
- *  3. a fetch from the translate service, ONLY when the host has explicitly
+ *  3. the server, when it translates on demand (mod_translate's on_demand
+ *     mode): the room is asked for this message in the reader's language,
+ *     and the answer is stored on the message like any other translation;
+ *  4. a fetch from the translate service, ONLY when the host has explicitly
  *     set `config.translates.endpoint` - the built-in HTTP call is opt-in,
  *     never a default. The result is cached onto the message in the store
  *     (setMessageTranslation) so a second click - and 'auto' mode, if the
@@ -78,6 +93,7 @@ const MessageTranslate: FC<MessageTranslateProps> = ({
   message,
   isUser,
   config,
+  requestTranslation,
 }) => {
   const t = useT();
   const dispatch = useAppDispatch();
@@ -99,6 +115,13 @@ const MessageTranslate: FC<MessageTranslateProps> = ({
   useRerenderAt(resolved.pendingUntil);
   const hasHostTranslate = typeof translates?.onTranslate === 'function';
   const hasExplicitEndpoint = !!translates?.endpoint;
+  // The server can be asked for this message: it has an archive id, and
+  // this server has not said it does not translate on demand.
+  const canAskServer =
+    !!requestTranslation &&
+    !!message?.roomJid &&
+    /^\d+$/.test(String(message?.id ?? '')) &&
+    isOnDemandAvailable();
 
   const shouldShow = (() => {
     if (typeof translates?.showTranslateForMessage === 'function') {
@@ -116,6 +139,7 @@ const MessageTranslate: FC<MessageTranslateProps> = ({
       resolved.hasTranslation ||
       resolved.isPending ||
       hasHostTranslate ||
+      canAskServer ||
       hasExplicitEndpoint
     );
   })();
@@ -137,6 +161,28 @@ const MessageTranslate: FC<MessageTranslateProps> = ({
         if (!result && attached.isPending) {
           setPhase('awaiting');
           return;
+        }
+        // A click is explicit: ask even for a message that failed before.
+        if (!result && requestTranslation && message?.roomJid && isOnDemandAvailable()) {
+          const roomJID = message.roomJid;
+          const archiveId = String(message.id ?? '');
+          const answer = await requestOnDemandTranslation(
+            { roomJID, archiveId, readerLocale: targetLocale, force: true },
+            requestTranslation,
+            {
+              onSettle: (translations) =>
+                translations &&
+                dispatch(
+                  applyTranslationUpdate({ roomJID, ids: [archiveId], translations })
+                ),
+            }
+          );
+          if (answer.status === 'done') {
+            const entry =
+              answer.translations[targetLocale] ||
+              answer.translations[toBaseLanguage(targetLocale)];
+            result = entry?.translatedText;
+          }
         }
         // The built-in translate service is strictly opt-in: only called
         // when the host has explicitly set `config.translates.endpoint`.
@@ -172,7 +218,7 @@ const MessageTranslate: FC<MessageTranslateProps> = ({
     } catch {
       setPhase('error');
     }
-  }, [originalText, translates, sourceLocale, targetLocale, message, dispatch]);
+  }, [originalText, translates, sourceLocale, targetLocale, message, dispatch, requestTranslation]);
 
   useEffect(() => {
     if (phase !== 'awaiting') return;

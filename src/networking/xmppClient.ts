@@ -16,6 +16,10 @@ import { setRoomImage } from './xmpp/setRoomImage.xmpp';
 import { getRoomMembers } from './xmpp/getRoomMembers.xmpp';
 import { getRoomInfo } from './xmpp/getRoomInfo.xmpp';
 import { getRoomAccess, RoomAccess } from './xmpp/getRoomAccess.xmpp';
+import {
+  requestTranslation,
+  TranslationRequestResult,
+} from './xmpp/requestTranslation.xmpp';
 import { leaveTheRoom } from './xmpp/leaveTheRoom.xmpp';
 import { editMessage } from './xmpp/editMessage.xmpp';
 import { inviteRoomRequest } from './xmpp/inviteRoomRequest.xmpp';
@@ -2939,6 +2943,17 @@ export class XmppClient implements XmppClientInterface {
     this.wrapWithConnectionCheck(() => getRoomAccess(roomJID, this.client, timeoutMs)).catch(
       () => 'unknown' as const
     );
+
+  // mod_translate's on_demand mode: one message, one language. Never
+  // rejects: a connection problem reads as a failed request.
+  requestTranslationStanza = (
+    roomJID: string,
+    archiveId: string,
+    lang: string
+  ): Promise<TranslationRequestResult> =>
+    this.wrapWithConnectionCheck(() =>
+      requestTranslation(roomJID, archiveId, lang, this.client)
+    ).catch(() => ({ status: 'failed' as const, condition: 'not-connected' }));
 
   getRoomMembersStanza = (roomJID: string) => {
     this.wrapWithConnectionCheck(async () => {

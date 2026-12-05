@@ -1,0 +1,110 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  canRequestOnDemand,
+  isOnDemandAvailable,
+  requestOnDemandTranslation,
+  resetOnDemandTranslationForTests,
+} from './onDemandTranslation';
+import type { TranslationRequestResult } from '../networking/xmpp/requestTranslation.xmpp';
+
+const ROOM = 'app_room@conference.example.com';
+const FR = { fr: { translatedText: 'Bonjour', language: 'fr', languageName: 'French' } };
+const done: TranslationRequestResult = { status: 'done', translations: FR };
+
+const deferred = () => {
+  let resolve!: (r: TranslationRequestResult) => void;
+  const promise = new Promise<TranslationRequestResult>((r) => (resolve = r));
+  return { promise, resolve };
+};
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+describe('onDemandTranslation', () => {
+  beforeEach(() => resetOnDemandTranslationForTests());
+
+  it('asks with the base language and reports start and settle', async () => {
+    const requester = vi.fn().mockResolvedValue(done);
+    const onStart = vi.fn();
+    const onSettle = vi.fn();
+    const res = await requestOnDemandTranslation({ roomJID: ROOM, archiveId: '17', readerLocale: 'fr-CA' }, requester, { onStart, onSettle });
+    expect(requester).toHaveBeenCalledWith(ROOM, '17', 'fr');
+    expect(res).toEqual(done);
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(onSettle).toHaveBeenCalledWith(FR);
+  });
+
+  it('shares one request between two asks for the same message and language', async () => {
+    const d = deferred();
+    const requester = vi.fn().mockReturnValue(d.promise);
+    const a = requestOnDemandTranslation({ roomJID: ROOM, archiveId: '17', readerLocale: 'fr' }, requester);
+    const b = requestOnDemandTranslation({ roomJID: ROOM, archiveId: '17', readerLocale: 'fr-FR' }, requester);
+    expect(canRequestOnDemand(ROOM, '17', 'fr')).toBe(false);
+    await flush();
+    d.resolve(done);
+    expect(await a).toEqual(done);
+    expect(await b).toEqual(done);
+    expect(requester).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not ask for a message without an archive id', async () => {
+    const requester = vi.fn();
+    expect(canRequestOnDemand(ROOM, 'send-message:123', 'fr')).toBe(false);
+    const res = await requestOnDemandTranslation({ roomJID: ROOM, archiveId: 'send-message:123', readerLocale: 'fr' }, requester);
+    expect(res.status).toBe('failed');
+    expect(requester).not.toHaveBeenCalled();
+  });
+
+  it('does not ask again after a failure unless forced', async () => {
+    const requester = vi.fn().mockResolvedValue({ status: 'failed', condition: 'internal-server-error' });
+    const onSettle = vi.fn();
+    await requestOnDemandTranslation({ roomJID: ROOM, archiveId: '17', readerLocale: 'fr' }, requester, { onSettle });
+    expect(onSettle).toHaveBeenCalledWith(undefined);
+    expect(canRequestOnDemand(ROOM, '17', 'fr')).toBe(false);
+    expect(canRequestOnDemand(ROOM, '18', 'fr')).toBe(true);
+    await requestOnDemandTranslation({ roomJID: ROOM, archiveId: '17', readerLocale: 'fr' }, requester);
+    expect(requester).toHaveBeenCalledTimes(1);
+    requester.mockResolvedValue(done);
+    expect(await requestOnDemandTranslation({ roomJID: ROOM, archiveId: '17', readerLocale: 'fr', force: true }, requester)).toEqual(done);
+    expect(requester).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops asking for the session once the server does not translate on demand', async () => {
+    const requester = vi.fn().mockResolvedValue({ status: 'unsupported' });
+    await requestOnDemandTranslation({ roomJID: ROOM, archiveId: '17', readerLocale: 'fr' }, requester);
+    expect(isOnDemandAvailable()).toBe(false);
+    expect(canRequestOnDemand(ROOM, '18', 'fr')).toBe(false);
+    const res = await requestOnDemandTranslation({ roomJID: ROOM, archiveId: '18', readerLocale: 'fr', force: true }, requester);
+    expect(res).toEqual({ status: 'unsupported' });
+    expect(requester).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps at most four requests in flight', async () => {
+    const pending: ReturnType<typeof deferred>[] = [];
+    const requester = vi.fn().mockImplementation(() => {
+      const d = deferred();
+      pending.push(d);
+      return d.promise;
+    });
+    const all = Array.from({ length: 6 }, (_, i) =>
+      requestOnDemandTranslation({ roomJID: ROOM, archiveId: String(100 + i), readerLocale: 'fr' }, requester)
+    );
+    await flush();
+    expect(requester).toHaveBeenCalledTimes(4);
+    pending[0].resolve(done);
+    await flush();
+    await flush();
+    expect(requester).toHaveBeenCalledTimes(5);
+    pending.slice(1).forEach((d) => d.resolve(done));
+    await flush();
+    await flush();
+    expect(requester).toHaveBeenCalledTimes(6);
+    pending[5].resolve(done);
+    await Promise.all(all);
+  });
+
+  it('a requester that throws counts as a failure', async () => {
+    const requester = vi.fn().mockRejectedValue(new Error('boom'));
+    const res = await requestOnDemandTranslation({ roomJID: ROOM, archiveId: '17', readerLocale: 'fr' }, requester);
+    expect(res).toEqual({ status: 'failed', condition: 'error' });
+  });
+});
