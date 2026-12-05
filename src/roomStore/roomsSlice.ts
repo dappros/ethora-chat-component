@@ -1331,6 +1331,21 @@ const roomsStore = createSlice({
         message.translations[locale] = entry;
       });
     },
+    // mod_translate's on_demand mode: a translation was asked for and its
+    // answer goes through applyTranslationUpdate, which clears the mark.
+    // Until then the bubble shows "Translating…" (resolveMessageTranslation
+    // reads translationPending/translationPendingSince).
+    markTranslationRequested(
+      state,
+      action: PayloadAction<{ roomJID: string; messageId: string; since: number }>
+    ) {
+      const { roomJID, messageId, since } = action.payload;
+      if (!isSafeKey(roomJID)) return;
+      forEachMessageCopy(state, roomJID, messageId, (message) => {
+        message.translationPending = true;
+        message.translationPendingSince = since;
+      });
+    },
     applyTranslationUpdate(
       state,
       action: PayloadAction<{
@@ -2275,6 +2290,7 @@ export const {
   setMediaUploadState,
   editRoomMessage,
   setMessageTranslation,
+  markTranslationRequested,
   applyTranslationUpdate,
   setComposing,
   setIsLoading,

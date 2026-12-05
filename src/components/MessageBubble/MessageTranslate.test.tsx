@@ -371,3 +371,60 @@ describe('MessageTranslate - "Show original" and the machine translation notice'
     expect(screen.getByText('Ver original')).toBeTruthy();
   });
 });
+
+describe('MessageTranslate - a server that translates on demand', () => {
+  beforeEach(async () => {
+    fetchTranslationMock.mockReset();
+    const { resetOnDemandTranslationForTests } = await import('../../utils/onDemandTranslation');
+    resetOnDemandTranslationForTests();
+  });
+
+  const renderWithRequester = (message: IMessage, config: any, requestTranslation: any) => {
+    const storeRef: { current: any } = { current: null };
+    renderWithProviders(
+      <MessageTranslate message={message} isUser={false} config={config} requestTranslation={requestTranslation} />,
+      {
+        storeRef,
+        preloadedState: {
+          chatSettingStore: { user: { xmppUsername: 'me' }, config } as any,
+          rooms: { rooms: { [ROOM_JID]: makeRoom(message) }, usersSet: {} } as any,
+        },
+      }
+    );
+    return storeRef;
+  };
+
+  const EN = { translatedText: 'Hello everyone', language: 'en', languageName: 'English' };
+
+  it('asks the room on a click, shows the translation and stores it on the message', async () => {
+    const message = makeMessage({ id: '1796456421673119' });
+    const requestTranslation = vi.fn().mockResolvedValue({ status: 'done', translations: { en: EN } });
+    const storeRef = renderWithRequester(message, baseConfig, requestTranslation);
+
+    fireEvent.click(screen.getByText('Translate'));
+
+    expect(await screen.findByText('Hello everyone')).toBeTruthy();
+    expect(requestTranslation).toHaveBeenCalledWith(ROOM_JID, '1796456421673119', 'en');
+    expect(fetchTranslationMock).not.toHaveBeenCalled();
+    const stored = storeRef.current.getState().rooms.rooms[ROOM_JID].messages[0];
+    expect(stored.translations.en.translatedText).toBe('Hello everyone');
+  });
+
+  it('offers no link for a message without an archive id', () => {
+    renderWithRequester(makeMessage({ id: 'send-message:1' }), baseConfig, vi.fn());
+    expect(screen.queryByText('Translate')).toBeNull();
+  });
+
+  it('falls back to the configured endpoint when the server does not translate on demand', async () => {
+    const message = makeMessage({ id: '17' });
+    const requestTranslation = vi.fn().mockResolvedValue({ status: 'unsupported' });
+    fetchTranslationMock.mockResolvedValue(EN);
+    renderWithRequester(message, { ...baseConfig, translates: { ...baseConfig.translates, endpoint: 'https://t.example/translate' } }, requestTranslation);
+
+    fireEvent.click(screen.getByText('Translate'));
+
+    expect(await screen.findByText('Hello everyone')).toBeTruthy();
+    expect(requestTranslation).toHaveBeenCalledTimes(1);
+    expect(fetchTranslationMock).toHaveBeenCalledTimes(1);
+  });
+});
