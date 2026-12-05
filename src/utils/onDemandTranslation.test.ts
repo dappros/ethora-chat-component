@@ -102,6 +102,82 @@ describe('onDemandTranslation', () => {
     await Promise.all(all);
   });
 
+  it('drops a queued request when the only asker gives up, and can ask again later', async () => {
+    const pending: ReturnType<typeof deferred>[] = [];
+    const requester = vi.fn().mockImplementation(() => {
+      const d = deferred();
+      pending.push(d);
+      return d.promise;
+    });
+    // Fill the four slots.
+    const busy = Array.from({ length: 4 }, (_, i) =>
+      requestOnDemandTranslation({ roomJID: ROOM, archiveId: String(200 + i), readerLocale: 'fr' }, requester)
+    );
+    const controller = new AbortController();
+    const onSettle = vi.fn();
+    const queued = requestOnDemandTranslation(
+      { roomJID: ROOM, archiveId: '300', readerLocale: 'fr', signal: controller.signal },
+      requester,
+      { onSettle }
+    );
+    controller.abort();
+    expect(await queued).toEqual({ status: 'cancelled' });
+    expect(onSettle).toHaveBeenCalledWith(undefined);
+    // Not a failure: it may be asked again.
+    expect(canRequestOnDemand(ROOM, '300', 'fr')).toBe(true);
+    // The freed turn goes to the next waiting request, not the cancelled one.
+    const next = requestOnDemandTranslation({ roomJID: ROOM, archiveId: '301', readerLocale: 'fr' }, requester);
+    pending[0].resolve(done);
+    await flush();
+    await flush();
+    expect(requester).toHaveBeenCalledTimes(5);
+    expect(requester.mock.calls.map((c) => c[1])).not.toContain('300');
+    pending.slice(1).forEach((d) => d.resolve(done));
+    await Promise.all([...busy, next]);
+  });
+
+  it('keeps a queued request while another asker still wants it, or a click pinned it', async () => {
+    const pending: ReturnType<typeof deferred>[] = [];
+    const requester = vi.fn().mockImplementation(() => {
+      const d = deferred();
+      pending.push(d);
+      return d.promise;
+    });
+    const busy = Array.from({ length: 4 }, (_, i) =>
+      requestOnDemandTranslation({ roomJID: ROOM, archiveId: String(400 + i), readerLocale: 'fr' }, requester)
+    );
+    const a = new AbortController();
+    const b = new AbortController();
+    const first = requestOnDemandTranslation({ roomJID: ROOM, archiveId: '500', readerLocale: 'fr', signal: a.signal }, requester);
+    void requestOnDemandTranslation({ roomJID: ROOM, archiveId: '500', readerLocale: 'fr', signal: b.signal }, requester);
+    a.abort();
+    const c = new AbortController();
+    const pinned = requestOnDemandTranslation({ roomJID: ROOM, archiveId: '501', readerLocale: 'fr', signal: c.signal }, requester);
+    void requestOnDemandTranslation({ roomJID: ROOM, archiveId: '501', readerLocale: 'fr', force: true }, requester);
+    c.abort();
+    await flush();
+    pending.forEach((d) => d.resolve(done));
+    await flush();
+    await flush();
+    pending.slice(4).forEach((d) => d.resolve(done));
+    expect(await first).toEqual(done);
+    expect(await pinned).toEqual(done);
+    expect(requester.mock.calls.map((x) => x[1])).toEqual(expect.arrayContaining(['500', '501']));
+    await Promise.all(busy);
+  });
+
+  it('a request already sent runs to the end when its asker gives up', async () => {
+    const d = deferred();
+    const requester = vi.fn().mockReturnValue(d.promise);
+    const controller = new AbortController();
+    const res = requestOnDemandTranslation({ roomJID: ROOM, archiveId: '17', readerLocale: 'fr', signal: controller.signal }, requester);
+    await flush();
+    expect(requester).toHaveBeenCalledTimes(1);
+    controller.abort();
+    d.resolve(done);
+    expect(await res).toEqual(done);
+  });
+
   it('a requester that throws counts as a failure', async () => {
     const requester = vi.fn().mockRejectedValue(new Error('boom'));
     const res = await requestOnDemandTranslation({ roomJID: ROOM, archiveId: '17', readerLocale: 'fr' }, requester);

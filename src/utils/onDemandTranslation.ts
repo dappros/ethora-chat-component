@@ -10,6 +10,10 @@ import { toBaseLanguage } from '../helpers/toBaseLanguage';
  *   same pair shares the first one's answer.
  * - At most MAX_CONCURRENT requests in flight: opening a room full of
  *   foreign messages queues them instead of firing them all at once.
+ * - A request still waiting in the queue is dropped when everyone who asked
+ *   for it gives up (the bubble scrolled away, see `signal`), so scrolling
+ *   fast through a long history does not translate what nobody read. Once
+ *   sent it runs to the end: the server translates it either way.
  * - A pair that failed is not asked again on its own (auto mode would
  *   otherwise retry it on every render); a reader's click can.
  * - Once the server says it does not translate on demand (sync or async
@@ -23,20 +27,36 @@ export type TranslationRequester = (
   lang: string
 ) => Promise<TranslationRequestResult>;
 
+/** A request that never went out: everyone who asked gave up while it
+ * waited in the queue. */
+export type OnDemandResult = TranslationRequestResult | { status: 'cancelled' };
+
 export interface OnDemandHooks {
-  /** The request is about to go out: show "Translating…". */
+  /** The request is queued: show "Translating…". */
   onStart?: () => void;
-  /** Done or not, the request is over: store what came back (if anything). */
+  /** Done, failed or cancelled, the request is over: store what came back
+   * (if anything) and drop the "Translating…" mark. */
   onSettle?: (translations?: TranslationObject) => void;
 }
 
 const MAX_CONCURRENT = 4;
 
+interface Entry {
+  promise: Promise<OnDemandResult>;
+  /** Askers that can give up (auto mode, with a signal). */
+  holders: number;
+  /** An asker without a signal (a click) keeps the entry to the end. */
+  pinned: boolean;
+  /** Still in the queue, not sent yet. */
+  waiting: boolean;
+  cancel: () => void;
+}
+
 let unsupported = false;
-const inFlight = new Map<string, Promise<TranslationRequestResult>>();
+const entries = new Map<string, Entry>();
 const failed = new Set<string>();
 let running = 0;
-const waiting: (() => void)[] = [];
+const queue: { start: () => void; cancelled: boolean }[] = [];
 
 const keyOf = (roomJID: string, archiveId: string, lang: string) =>
   `${roomJID}|${archiveId}|${lang}`;
@@ -60,27 +80,43 @@ export const canRequestOnDemand = (
     return false;
   }
   const key = keyOf(roomJID, archiveId, toBaseLanguage(readerLocale));
-  return !failed.has(key) && !inFlight.has(key);
+  return !failed.has(key) && !entries.has(key);
 };
 
-const acquire = (): Promise<void> => {
-  if (running < MAX_CONCURRENT) {
+const pump = () => {
+  while (running < MAX_CONCURRENT && queue.length) {
+    const next = queue.shift()!;
+    if (next.cancelled) continue;
     running += 1;
-    return Promise.resolve();
+    next.start();
   }
-  return new Promise((resolve) => waiting.push(resolve));
 };
 
-const release = () => {
-  const next = waiting.shift();
-  if (next) next();
-  else running -= 1;
+const done = () => {
+  running -= 1;
+  pump();
+};
+
+const hold = (entry: Entry, signal?: AbortSignal) => {
+  if (!signal) {
+    entry.pinned = true;
+    return;
+  }
+  entry.holders += 1;
+  const giveUp = () => {
+    entry.holders -= 1;
+    if (entry.holders <= 0 && !entry.pinned && entry.waiting) entry.cancel();
+  };
+  if (signal.aborted) giveUp();
+  else signal.addEventListener('abort', giveUp, { once: true });
 };
 
 /**
- * Asks for one message in the reader's language. `force` (a reader's click)
- * asks again for a pair that failed before; nothing asks again once the
- * server has said it does not translate on demand.
+ * Asks for one message in the reader's language. `signal` (auto mode: the
+ * bubble left the screen) drops the request while it still waits in the
+ * queue; without one (a reader's click) it always runs. `force` asks again
+ * for a pair that failed before; nothing asks again once the server has said
+ * it does not translate on demand.
  */
 export const requestOnDemandTranslation = (
   {
@@ -88,58 +124,79 @@ export const requestOnDemandTranslation = (
     archiveId,
     readerLocale,
     force = false,
+    signal,
   }: {
     roomJID: string;
     archiveId: string;
     readerLocale: string;
     force?: boolean;
+    signal?: AbortSignal;
   },
   requester: TranslationRequester,
   hooks: OnDemandHooks = {}
-): Promise<TranslationRequestResult> => {
+): Promise<OnDemandResult> => {
   const lang = toBaseLanguage(readerLocale);
   if (unsupported) return Promise.resolve({ status: 'unsupported' });
   if (!isArchiveId(archiveId) || !lang) {
     return Promise.resolve({ status: 'failed', condition: 'bad-request' });
   }
   const key = keyOf(roomJID, archiveId, lang);
-  const pending = inFlight.get(key);
-  if (pending) return pending;
+  const existing = entries.get(key);
+  if (existing) {
+    hold(existing, signal);
+    return existing.promise;
+  }
   if (failed.has(key) && !force) {
     return Promise.resolve({ status: 'failed', condition: 'failed-before' });
   }
+  if (signal?.aborted) return Promise.resolve({ status: 'cancelled' });
   failed.delete(key);
 
-  hooks.onStart?.();
-  const request = (async (): Promise<TranslationRequestResult> => {
-    await acquire();
-    try {
-      // Another message may have found out meanwhile.
-      if (unsupported) return { status: 'unsupported' } as const;
-      return await requester(roomJID, archiveId, lang);
-    } finally {
-      release();
-    }
-  })()
-    .catch(
-      (): TranslationRequestResult => ({ status: 'failed', condition: 'error' })
-    )
-    .then((result) => {
-      inFlight.delete(key);
+  let settle!: (result: OnDemandResult) => void;
+  const outcome = new Promise<OnDemandResult>((resolve) => (settle = resolve));
+  const slot = { start: () => {}, cancelled: false };
+  const entry: Entry = {
+    promise: outcome.then((result) => {
+      entries.delete(key);
       if (result.status === 'unsupported') unsupported = true;
       if (result.status === 'failed') failed.add(key);
       hooks.onSettle?.(result.status === 'done' ? result.translations : undefined);
       return result;
-    });
-  inFlight.set(key, request);
-  return request;
+    }),
+    holders: 0,
+    pinned: false,
+    waiting: true,
+    cancel: () => {
+      slot.cancelled = true;
+      entry.waiting = false;
+      settle({ status: 'cancelled' });
+    },
+  };
+  slot.start = () => {
+    entry.waiting = false;
+    // Another message may have found out meanwhile.
+    const run = unsupported
+      ? Promise.resolve<TranslationRequestResult>({ status: 'unsupported' })
+      : Promise.resolve()
+          .then(() => requester(roomJID, archiveId, lang))
+          .catch(
+            (): TranslationRequestResult => ({ status: 'failed', condition: 'error' })
+          );
+    run.then(settle).finally(done);
+  };
+  entries.set(key, entry);
+  hold(entry, signal);
+  hooks.onStart?.();
+  queue.push(slot);
+  pump();
+  return entry.promise;
 };
 
 /** Test-only: forget what this session has learned. */
 export const resetOnDemandTranslationForTests = () => {
   unsupported = false;
-  inFlight.clear();
+  entries.clear();
   failed.clear();
   running = 0;
-  waiting.length = 0;
+  queue.length = 0;
 };
