@@ -440,10 +440,13 @@ export const XmppProvider: React.FC<XmppProviderProps> = ({
       ethoraLogger.log('[initBeforeLoad] skipped:bootstrap_key_completed');
       return;
     }
-    const inFlight = inFlightInitBeforeLoadRef.current;
+    let inFlight = inFlightInitBeforeLoadRef.current;
     if (inFlight && inFlight.key !== bootstrapKey) {
-      ethoraLogger.log('[initBeforeLoad] skipped:bootstrap_promise_busy');
-      return;
+      // A different identity supersedes the run in flight. Skipping here
+      // would leave nothing to sign in with the new one.
+      ethoraLogger.log('[initBeforeLoad] superseded:bootstrap_key_changed');
+      inFlight.controller.abort();
+      inFlight = null;
     }
     if (inFlight && !inFlight.controller.signal.aborted) {
       ethoraLogger.log('[initBeforeLoad] kept:bootstrap_key_inflight');
@@ -502,9 +505,10 @@ export const XmppProvider: React.FC<XmppProviderProps> = ({
         return;
       }
 
-      const prefetchPromise = prefetchRoomsViaRest(null).catch(
-        () => [] as any[]
-      );
+      const prefetchPromise = prefetchRoomsViaRest(
+        null,
+        abortController.signal
+      ).catch(() => [] as any[]);
 
       const targetClient = await initializeClient(
         resolvedUsername,
@@ -514,6 +518,7 @@ export const XmppProvider: React.FC<XmppProviderProps> = ({
           historyQoS: config?.historyQoS,
         } as xmppSettingsInterface
       );
+      if (abortController.signal.aborted) return;
 
       const isOnline = await waitForOnline(targetClient)
         .then(() => true)
@@ -524,16 +529,19 @@ export const XmppProvider: React.FC<XmppProviderProps> = ({
           );
           return false;
         });
+      if (abortController.signal.aborted) return;
       if (!isOnline) {
         setProviderBootstrapStatus('failed');
         return;
       }
 
       const prefetchedItems = await prefetchPromise;
+      if (abortController.signal.aborted) return;
       await syncRoomsForPreload(targetClient, undefined, prefetchedItems);
 
       const roomTimestampObject =
         await targetClient.getChatsPrivateStoreRequestStanza();
+      if (abortController.signal.aborted) return;
 
       updatedChatLastTimestamps(
         roomTimestampObject as Record<string, string | number>,
@@ -566,7 +574,9 @@ export const XmppProvider: React.FC<XmppProviderProps> = ({
     runInitBeforeLoad()
       .catch((error) => {
         console.warn('[initBeforeLoad] bootstrap failed', error);
-        setProviderBootstrapStatus('failed');
+        if (!abortController.signal.aborted) {
+          setProviderBootstrapStatus('failed');
+        }
       })
       .finally(() => {
         if (inFlightInitBeforeLoadRef.current === run) {
