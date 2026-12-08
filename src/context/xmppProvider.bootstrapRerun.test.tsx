@@ -224,6 +224,33 @@ describe('XmppProvider initBeforeLoad - effect re-run while signing in', () => {
     expect(createdClients.find((c) => c.username === 'old-user')).toBeUndefined();
   });
 
+  it('signs in with the new token when it changes before the first sign-in finishes', async () => {
+    const { rerender } = render(
+      <XmppProvider config={makeConfig('jwt-1')}>
+        <Probe />
+      </XmppProvider>
+    );
+
+    rerender(
+      <XmppProvider config={makeConfig('jwt-2')}>
+        <Probe />
+      </XmppProvider>
+    );
+    expect(resolveCalls).toHaveLength(2);
+
+    // The superseded response arrives last and must not win.
+    await act(async () => {
+      resolveCalls[1].resolve(jwtUser('new-user'));
+    });
+    await act(async () => {
+      resolveCalls[0].resolve(jwtUser('old-user'));
+    });
+    await flush();
+
+    expect(createdClients.map((c) => c.username)).toEqual(['new-user']);
+    expect(screen.getByTestId('client').textContent).toBe('client');
+  });
+
   it('still drops the sign-in when the provider unmounts under React.StrictMode', async () => {
     const { unmount } = render(
       <React.StrictMode>
