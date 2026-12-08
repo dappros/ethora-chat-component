@@ -106,6 +106,23 @@ const XmppProviderPushNotificationsEnabler: React.FC<{
   return null;
 };
 
+interface InFlightInitBeforeLoad {
+  key: string;
+  controller: AbortController;
+  abortTicket: number;
+}
+
+const scheduleInitBeforeLoadAbort = (run: InFlightInitBeforeLoad) => {
+  const ticket = ++run.abortTicket;
+  void Promise.resolve().then(() => {
+    if (run.abortTicket === ticket) run.controller.abort();
+  });
+};
+
+const cancelInitBeforeLoadAbort = (run: InFlightInitBeforeLoad) => {
+  run.abortTicket += 1;
+};
+
 export const XmppProvider: React.FC<XmppProviderProps> = ({
   children,
   config,
@@ -120,7 +137,9 @@ export const XmppProvider: React.FC<XmppProviderProps> = ({
   const [reconnectAttempts, setReconnectAttempts] = useState<number>(0);
   const initializingRef = useRef<Promise<XmppClient> | null>(null);
   const completedInitBeforeLoadKeyRef = useRef<string | null>(null);
-  const inFlightInitBeforeLoadKeyRef = useRef<string | null>(null);
+  const inFlightInitBeforeLoadRef = useRef<InFlightInitBeforeLoad | null>(
+    null
+  );
 
   const resetProviderState = useCallback(() => {
     setClient(null);
@@ -421,12 +440,25 @@ export const XmppProvider: React.FC<XmppProviderProps> = ({
       ethoraLogger.log('[initBeforeLoad] skipped:bootstrap_key_completed');
       return;
     }
-    if (inFlightInitBeforeLoadKeyRef.current === bootstrapKey) {
-      ethoraLogger.log('[initBeforeLoad] skipped:bootstrap_key_inflight');
+    const inFlight = inFlightInitBeforeLoadRef.current;
+    if (inFlight && inFlight.key !== bootstrapKey) {
+      ethoraLogger.log('[initBeforeLoad] skipped:bootstrap_promise_busy');
       return;
+    }
+    if (inFlight && !inFlight.controller.signal.aborted) {
+      ethoraLogger.log('[initBeforeLoad] kept:bootstrap_key_inflight');
+      cancelInitBeforeLoadAbort(inFlight);
+      return () => {
+        scheduleInitBeforeLoadAbort(inFlight);
+      };
     }
 
     const abortController = new AbortController();
+    const run: InFlightInitBeforeLoad = {
+      key: bootstrapKey,
+      controller: abortController,
+      abortTicket: 0,
+    };
 
     const runInitBeforeLoad = async () => {
       setProviderBootstrapStatus('running');
@@ -530,24 +562,20 @@ export const XmppProvider: React.FC<XmppProviderProps> = ({
       }
     };
 
-    if (!inFlightInitBeforeLoadKeyRef.current) {
-      inFlightInitBeforeLoadKeyRef.current = bootstrapKey;
-      runInitBeforeLoad()
-        .catch((error) => {
-          console.warn('[initBeforeLoad] bootstrap failed', error);
-          setProviderBootstrapStatus('failed');
-        })
-        .finally(() => {
-          if (inFlightInitBeforeLoadKeyRef.current === bootstrapKey) {
-            inFlightInitBeforeLoadKeyRef.current = null;
-          }
-        });
-    } else {
-      ethoraLogger.log('[initBeforeLoad] skipped:bootstrap_promise_busy');
-    }
+    inFlightInitBeforeLoadRef.current = run;
+    runInitBeforeLoad()
+      .catch((error) => {
+        console.warn('[initBeforeLoad] bootstrap failed', error);
+        setProviderBootstrapStatus('failed');
+      })
+      .finally(() => {
+        if (inFlightInitBeforeLoadRef.current === run) {
+          inFlightInitBeforeLoadRef.current = null;
+        }
+      });
 
     return () => {
-      abortController.abort();
+      scheduleInitBeforeLoadAbort(run);
     };
   }, [
     config?.initBeforeLoad,
