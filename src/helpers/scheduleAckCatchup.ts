@@ -47,6 +47,10 @@ export const scheduleAckCatchup = (
     onSettled?.();
     if (hasEchoLanded(roomJID, messageId)) return;
 
+    // A missing echo is the earliest hint of a half-open socket: probe it now
+    // instead of waiting up to a full idle-ping interval.
+    client.probeConnection?.();
+
     client
       .presenceInRoomStanza(roomJID, 0, 1200, true)
       .catch(() => {})

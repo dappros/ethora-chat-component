@@ -841,10 +841,10 @@ const Message: React.FC<MessageProps> = forwardRef<
         originalMessageId: message.id,
         body: message.body,
         roomJid: message.roomJid,
+        // isReply arrives as the string 'false' from stanzas; !!'false' is
+        // true and turned every retry into a hidden thread reply.
         isReply:
-          typeof message.isReply === 'boolean'
-            ? message.isReply
-            : !!message.isReply,
+          message.isReply === true || (message.isReply as unknown) === 'true',
         showInChannel: message.showInChannel,
         mainMessage: message.mainMessage,
       },

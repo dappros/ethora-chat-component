@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { MOTION_EASE, reducedMotion } from '../../styles/motion';
 
@@ -35,12 +35,37 @@ const BannerContainer = styled.div`
 
 interface ConnectionBannerProps {
   message?: string;
+  /** Polled; when true the banner shows `givenUpMessage` and a Retry button. */
+  isGivenUp?: () => boolean;
+  givenUpMessage?: string;
+  onRetry?: () => void;
 }
 
 const ConnectionBanner: React.FC<ConnectionBannerProps> = ({
   message = 'Connection lost. Retrying...',
+  isGivenUp,
+  givenUpMessage = 'Connection lost.',
+  onRetry,
 }) => {
-  return <BannerContainer>{message}</BannerContainer>;
+  const [gaveUp, setGaveUp] = useState(false);
+  useEffect(() => {
+    if (!isGivenUp) return;
+    const id = setInterval(() => setGaveUp(isGivenUp()), 1000);
+    return () => clearInterval(id);
+  }, [isGivenUp]);
+  if (!gaveUp) return <BannerContainer>{message}</BannerContainer>;
+  return (
+    <BannerContainer>
+      {givenUpMessage}{' '}
+      <button
+        type="button"
+        onClick={onRetry}
+        style={{ font: 'inherit', cursor: 'pointer' }}
+      >
+        Retry
+      </button>
+    </BannerContainer>
+  );
 };
 
 export default ConnectionBanner;
