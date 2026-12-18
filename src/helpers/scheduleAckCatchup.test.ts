@@ -8,6 +8,7 @@ const ROOM_JID = 'ack-catchup-room@conference.example.com';
 const makeClient = () => ({
   getHistoryStanza: vi.fn(() => Promise.resolve(undefined)),
   presenceInRoomStanza: vi.fn(() => Promise.resolve(true)),
+  probeConnection: vi.fn(),
 });
 
 const seedRoomWithPendingMessage = (messageId: string) => {
@@ -79,6 +80,7 @@ describe('scheduleAckCatchup', () => {
 
     expect(client.getHistoryStanza).not.toHaveBeenCalled();
     expect(client.presenceInRoomStanza).not.toHaveBeenCalled();
+    expect(client.probeConnection).not.toHaveBeenCalled();
   });
 
   it('queries history EXACTLY ONCE when the echo never arrives - never a storm', async () => {
@@ -93,6 +95,8 @@ describe('scheduleAckCatchup', () => {
 
     expect(client.getHistoryStanza).toHaveBeenCalledTimes(1);
     expect(client.presenceInRoomStanza).toHaveBeenCalledTimes(1);
+    // A missing echo may mean a half-open socket: probe it once, right away.
+    expect(client.probeConnection).toHaveBeenCalledTimes(1);
   });
 
   it('stays quiet during the grace period so a slow-but-healthy send is left alone', async () => {

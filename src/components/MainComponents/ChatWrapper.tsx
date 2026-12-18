@@ -435,6 +435,13 @@ const ChatWrapper: FC<ChatWrapperProps> = ({
             ...MainComponentStyles,
           }}
         >
+          {isConnectionLost && (
+            <ConnectionBanner
+              message="Connection lost. Reconnecting..."
+              isGivenUp={() => !!client?.reconnectGaveUp}
+              onRetry={() => client?.retryNow()}
+            />
+          )}
           <ChatWrapperInnerBox
             style={{
               ...MainComponentStyles,

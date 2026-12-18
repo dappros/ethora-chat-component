@@ -188,6 +188,8 @@ export class XmppClient implements XmppClientInterface {
   reconnectDelay = 2000;
 
   private reconnecting: boolean = false;
+  private connectingSince = 0;
+  private static readonly CONNECTING_STUCK_MS = 20000;
   private reconnectPromise: Promise<void> | null = null;
   presencesReady: boolean = false;
   // True once the first wave of the background join sweep (the active room
@@ -651,12 +653,28 @@ export class XmppClient implements XmppClientInterface {
       }
 
       this.attachEventListeners();
+      const startedClient = this.client;
       this.client.start().catch((error) => {
         console.error('Error starting client:', error);
+        // Not every connect failure also emits 'error'; without this the
+        // client would sit dead. scheduleReconnect dedups against the
+        // 'error' handler and keeps the attempts cap.
+        // Wait out an in-flight reconnect (it still owns `reconnecting`).
+        void Promise.resolve(this.reconnectPromise).then(() => {
+          if (this.client !== startedClient || this.intentionalLogout) return;
+          if (this.status !== 'auth_failed') this.status = 'error';
+          this.scheduleReconnect('start-failed');
+        });
       });
       this.logStep('initializeClient:started');
     } catch (error) {
       console.error('Error initializing client:', error);
+      // Factory threw: no client exists, so no event will ever retry. Deferred
+      // because scheduleReconnect bails while reconnect() is still in flight.
+      if (!this.intentionalLogout) {
+        this.status = 'error';
+        setTimeout(() => this.scheduleReconnect('init-failed'), 0);
+      }
     }
   }
 
@@ -677,6 +695,7 @@ export class XmppClient implements XmppClientInterface {
         if (typeof window !== 'undefined') {
           window.removeEventListener('online', this.onBrowserOnline);
           window.removeEventListener('offline', this.onBrowserOffline);
+          document.removeEventListener('visibilitychange', this.onVisible);
         }
       } catch {
         // Ignore browser listener cleanup failures during disconnect.
@@ -708,7 +727,13 @@ export class XmppClient implements XmppClientInterface {
         setTimeout(cleanup, 2000);
       });
 
-      await this.client.stop();
+      // On a half-open socket stop() can wait forever for the close
+      // handshake, which would leave `reconnecting` latched and block
+      // every later reconnect. The socket was already closed above.
+      await Promise.race([
+        this.client.stop().catch(() => {}),
+        new Promise<void>((resolve) => setTimeout(resolve, 3000)),
+      ]);
       this.client = null;
       this.sweepEpoch += 1;
       this.clearSweepRetry();
@@ -720,6 +745,20 @@ export class XmppClient implements XmppClientInterface {
       this.roomPresenceBlockedUntil.clear();
       this.clearMamRegistry();
       this.clearHistoryQueue();
+      // The socket may be dead without a 'disconnect' event ever firing (ping
+      // timeout), so clear the in-flight send state that handler would clear.
+      this.sendAllPresencesInFlight = null;
+      this.sendIsActiveById.clear();
+      try {
+        this.currentSendCancel?.();
+      } catch {
+        // ignore
+      }
+      this.currentSendCancel = null;
+      this.processingQueue = false;
+      this.currentlyProcessingQueueId = null;
+      this.pingInFlight = false;
+      this.lastPingId = null;
       ethoraLogger.log('Client disconnected');
     } catch (error) {
       console.error('Error disconnecting client:', error);
@@ -777,6 +816,9 @@ export class XmppClient implements XmppClientInterface {
       this.recoveryRoomJid = null;
       this.logStep('event:disconnect');
       if (this.pingInterval) clearInterval(this.pingInterval);
+      if (this.pingTimeout) clearTimeout(this.pingTimeout);
+      this.pingInFlight = false;
+      this.lastPingId = null;
       if (this.authFailureDetected) {
         // Same reasoning as the error handler: an expired hourly
         // password lands here too, and the recovery attempt is bounded.
@@ -876,6 +918,7 @@ export class XmppClient implements XmppClientInterface {
     this.client.on('connecting', () => {
       ethoraLogger.log('Client is connecting...');
       this.status = 'connecting';
+      this.connectingSince = Date.now();
       this.logStep('event:connecting');
     });
 
@@ -935,6 +978,7 @@ export class XmppClient implements XmppClientInterface {
       if (typeof window !== 'undefined') {
         window.addEventListener('online', this.onBrowserOnline);
         window.addEventListener('offline', this.onBrowserOffline);
+        document.addEventListener('visibilitychange', this.onVisible);
       }
     } catch {
       // Ignore browser event binding failures in non-browser runtimes.
@@ -945,7 +989,6 @@ export class XmppClient implements XmppClientInterface {
     if (this.idlePingTimeout) clearTimeout(this.idlePingTimeout);
 
     const idleTime = this.idleThresholdMs;
-    const pongWait = Math.max(this.pongTimeoutMs, 4000);
 
     this.idlePingTimeout = setTimeout(() => {
       if (this.status !== 'online' || this.pingInFlight) return;
@@ -958,35 +1001,43 @@ export class XmppClient implements XmppClientInterface {
         return;
       }
 
-      this.pingInFlight = true;
-      const pingId = sendPing(this.client, this.host);
-      this.lastPingId = pingId;
-
-      let pongReceived = false;
-
-      const pongListener = (stanza: any) => {
-        if (isPong(stanza, pingId)) {
-          pongReceived = true;
-          if (this.pingTimeout) clearTimeout(this.pingTimeout);
-          this.client.removeListener('stanza', pongListener);
-          this.lastPingId = null;
-          this.pingInFlight = false;
-          this.markActivity();
-        }
-      };
-
-      this.client.on('stanza', pongListener);
-
-      this.pingTimeout = setTimeout(async () => {
-        if (!pongReceived) {
-          this.client.removeListener('stanza', pongListener);
-          this.lastPingId = null;
-          this.pingInFlight = false;
-          console.warn('Ping timeout, scheduling reconnect...');
-          this.scheduleReconnect('ping-timeout');
-        }
-      }, pongWait);
+      this.sendLivenessPing();
     }, idleTime);
+  }
+
+  private sendLivenessPing() {
+    const pongWait = Math.max(this.pongTimeoutMs, 4000);
+    this.pingInFlight = true;
+    const pingClient = this.client;
+    const pingId = sendPing(pingClient, this.host);
+    this.lastPingId = pingId;
+
+    let pongReceived = false;
+
+    const pongListener = (stanza: any) => {
+      if (isPong(stanza, pingId)) {
+        pongReceived = true;
+        if (this.pingTimeout) clearTimeout(this.pingTimeout);
+        pingClient.removeListener('stanza', pongListener);
+        this.lastPingId = null;
+        this.pingInFlight = false;
+        this.markActivity();
+      }
+    };
+
+    pingClient.on('stanza', pongListener);
+
+    this.pingTimeout = setTimeout(() => {
+      // A ping from a replaced client must never condemn the new one.
+      if (this.client !== pingClient) return;
+      if (!pongReceived) {
+        pingClient.removeListener('stanza', pongListener);
+        this.lastPingId = null;
+        this.pingInFlight = false;
+        console.warn('Ping timeout, scheduling reconnect...');
+        this.handlePingTimeout();
+      }
+    }, pongWait);
   }
 
   private startAdaptivePing() {
@@ -1004,6 +1055,7 @@ export class XmppClient implements XmppClientInterface {
           return;
         }
         this.pingInFlight = true;
+        const firstPingClient = this.client;
         const pingId = sendPing(this.client, this.host);
         this.lastPingId = pingId;
 
@@ -1019,8 +1071,9 @@ export class XmppClient implements XmppClientInterface {
         // still an unreasonably tight window for the busiest ping.)
         const pongWait = Math.max(this.pongTimeoutMs, 4000);
         this.pingTimeout = setTimeout(() => {
-          this.handlePingTimeout();
+          if (this.client !== firstPingClient) return;
           this.pingInFlight = false;
+          this.handlePingTimeout();
         }, pongWait);
 
         const pongListener = (stanza: any) => {
@@ -1225,6 +1278,11 @@ export class XmppClient implements XmppClientInterface {
       try {
         this.logStep('reconnect:start');
         await this.disconnect();
+        // A logout that landed while the old socket was closing wins.
+        if (this.intentionalLogout) {
+          this.logStep('reconnect:aborted-intentional-logout');
+          return;
+        }
         await this.initializeClient();
       } finally {
         this.reconnecting = false;
@@ -2471,6 +2529,51 @@ export class XmppClient implements XmppClientInterface {
     }
   };
 
+  // A background tab can sit on a half-open socket for hours (timers are
+  // throttled, no 'disconnect' fires). On return, lift the attempts cap and
+  // either reconnect or probe the socket right away.
+  private onVisible = () => {
+    if (this.intentionalLogout) return;
+    if (document.visibilityState !== 'visible') return;
+    this.logStep('browser:visible');
+    this.retryNow();
+    if (
+      this.status === 'online' &&
+      !this.pingInFlight &&
+      Date.now() - this.lastActivityTs >= this.idleThresholdMs
+    ) {
+      this.sendLivenessPing();
+    }
+  };
+
+  /** Sends one liveness ping now; a missing pong triggers the reconnect. */
+  probeConnection() {
+    if (this.status !== 'online' || this.pingInFlight || !this.client) return;
+    this.sendLivenessPing();
+  }
+
+  /** True once automatic reconnects hit the attempts cap and stopped. */
+  get reconnectGaveUp(): boolean {
+    return this.pausedDueToOfflineCap;
+  }
+
+  /** Lifts the attempts cap and reconnects now if not online. */
+  retryNow() {
+    this.offlineReconnectAttempts = 0;
+    this.pausedDueToOfflineCap = false;
+    if (this.status === 'online' || this.reconnecting) return;
+    // A connect in progress must not be torn down and restarted, unless it
+    // has been stuck long enough that it will never finish.
+    if (
+      this.status === 'connecting' &&
+      Date.now() - this.connectingSince < XmppClient.CONNECTING_STUCK_MS
+    ) {
+      return;
+    }
+    if (this.status === 'connecting') this.status = 'offline';
+    this.scheduleReconnect('retry-now');
+  }
+
   private onBrowserOffline = () => {
     this.logStep('browser:offline');
     if (this.reconnectTimer) {
@@ -3362,6 +3465,9 @@ export class XmppClient implements XmppClientInterface {
 
   handlePingTimeout() {
     console.warn('No pong received, forcing reconnect...');
+    // Half-open socket: no 'disconnect' event will ever fire, so declare the
+    // connection dead ourselves or scheduleReconnect bails on status 'online'.
+    if (this.status === 'online') this.status = 'offline';
     this.scheduleReconnect('ping-timeout');
   }
 
@@ -3504,7 +3610,7 @@ export class XmppClient implements XmppClientInterface {
       this.logStep(`scheduleReconnect:skip-account-blocked:${reason}`);
       return;
     }
-    if (this.reconnectTimer) return;
+    if (this.reconnectTimer || this.reconnecting) return;
     if (!this.isBrowserOnline()) {
       this.logStep(`scheduleReconnect:skip-offline:${reason}`);
       return;
@@ -3525,7 +3631,20 @@ export class XmppClient implements XmppClientInterface {
     this.logStep(`scheduleReconnect:${reason}:in:${delay}`);
     this.reconnectTimer = setTimeout(async () => {
       this.reconnectTimer = null;
-      if (!this.isBrowserOnline() || this.pausedDueToOfflineCap) {
+      if (
+        !this.isBrowserOnline() ||
+        this.pausedDueToOfflineCap ||
+        this.status === 'online'
+      ) {
+        return;
+      }
+      // Never tear down a handshake that is still making progress (a queued
+      // send schedules a reconnect while the new client is 'connecting').
+      if (
+        this.status === 'connecting' &&
+        Date.now() - this.connectingSince < XmppClient.CONNECTING_STUCK_MS
+      ) {
+        this.scheduleReconnect('connecting-wait');
         return;
       }
       this.offlineReconnectAttempts += 1;

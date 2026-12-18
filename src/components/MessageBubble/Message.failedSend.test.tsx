@@ -116,6 +116,32 @@ describe('Message - failed send state and retry', () => {
     expect(options).toMatchObject({ preserveMessageId: true });
   });
 
+  it("retries a main-channel message as main-channel when isReply is the string 'false'", () => {
+    renderMessage(
+      makeMessage({ pending: true, failed: true, isReply: 'false' as any })
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Retry sending this message' })
+    );
+
+    const [payload] = resendMessageMock.mock.calls[0] as any[];
+    expect(payload.isReply).toBe(false);
+  });
+
+  it("keeps a thread reply a reply when isReply is the string 'true'", () => {
+    renderMessage(
+      makeMessage({ pending: true, failed: true, isReply: 'true' as any })
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Retry sending this message' })
+    );
+
+    const [payload] = resendMessageMock.mock.calls[0] as any[];
+    expect(payload.isReply).toBe(true);
+  });
+
   it('translates the failed state and the retry label', () => {
     renderMessage(makeMessage({ pending: true, failed: true }), {
       i18n: { locale: 'fr' },
