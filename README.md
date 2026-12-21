@@ -975,15 +975,15 @@ function HeaderActions() {
 
 ## Feature Roadmap
 
-This is a practical planning snapshot for cross-platform consumers. It is not a release commitment.
+Ethora chat SDKs for every platform ship the same feature set. Full list: [ethora.com/chat-sdk/features](https://ethora.com/chat-sdk/features/).
 
 | Surface | Current state | Notes |
 | --- | --- | --- |
 | Web React (`@ethora/chat-component`) | Available now | This repository. |
-| React Native | Via broader Ethora stack | Track platform-specific implementation in Ethora repos/docs. |
-| Swift (iOS native) | Planned / ecosystem-level | Confirm status with Ethora team for production timelines. |
-| Kotlin (Android native) | Planned / ecosystem-level | Confirm status with Ethora team for production timelines. |
-| Flutter | Planned / ecosystem-level | Confirm status with Ethora team for production timelines. |
+| React Native | Available now | [`@ethora/chat-component-rn`](https://github.com/dappros/ethora-chat-component-rn), same feature set as web. |
+| Swift (iOS native) | Available now | [ethora-sdk-swift](https://github.com/dappros/ethora-sdk-swift) via Swift Package Manager, same feature set as web. |
+| Kotlin (Android native) | Available now | [ethora-sdk-android](https://github.com/dappros/ethora-sdk-android) via JitPack, same feature set as web. |
+| Flutter | Available now | [ethora-sdk-flutter](https://github.com/dappros/ethora-sdk-flutter), same feature set as web. |
 | Additional roadmap items | Ongoing | Media improvements, richer profile/wallet experiences, broader integration guides. |
 
 ## Troubleshooting

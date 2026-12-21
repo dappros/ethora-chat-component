@@ -118,7 +118,7 @@
   "description": "Open-source React chat and AI-agent UI SDK for Ethora: drop-in messaging, rooms, and AI bots with a self-hosted or cloud backend.",
   "author": "Ethora",
   "license": "MIT",
-  "homepage": "https://ethora.com",
+  "homepage": "https://ethora.com/chat-sdk/chat-sdk-reactjs-web/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/dappros/ethora-chat-component.git"
@@ -135,6 +135,11 @@
     "reactjs",
     "web3",
     "xmpp",
-    "ethora"
+    "ethora",
+    "chat-sdk",
+    "react-chat",
+    "chat-ui",
+    "in-app-chat",
+    "nextjs"
   ]
 }
