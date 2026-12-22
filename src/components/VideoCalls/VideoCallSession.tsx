@@ -1,3 +1,4 @@
+import { translateCallText } from '../../calls/callText';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ConnectionState,
@@ -28,6 +29,7 @@ import { HangUpIcon } from '../../assets/icons';
 import { ProfileImagePlaceholder } from '../MainComponents/ProfileImagePlaceholder';
 import { VideoCallIcons } from '../../types/models/config.model';
 import { useDraggable } from '../../helpers/useDraggable';
+import { useT } from '../../i18n/useT';
 
 interface VideoCallSessionProps {
   token: string;
@@ -378,6 +380,7 @@ const CallControls: React.FC<CallControlsProps> = ({
   layout = 'light',
   icons,
 }) => {
+  const t = useT();
   const mic = useTrackToggle({ source: Track.Source.Microphone });
   const cam = useTrackToggle({ source: Track.Source.Camera });
   const screen = useTrackToggle({ source: Track.Source.ScreenShare });
@@ -401,8 +404,8 @@ const CallControls: React.FC<CallControlsProps> = ({
     >
       <button
         onClick={() => mic.toggle()}
-        aria-label={mic.enabled ? 'Mute microphone' : 'Unmute microphone'}
-        title={mic.enabled ? 'Mute' : 'Unmute'}
+        aria-label={mic.enabled ? t('call.action.muteMic') : t('call.action.unmuteMic')}
+        title={mic.enabled ? t('call.notification.mute') : t('call.notification.unmute')}
         style={{
           ...controlButtonBase,
           ...(mic.enabled
@@ -418,8 +421,8 @@ const CallControls: React.FC<CallControlsProps> = ({
       {includeCamera && (
         <button
           onClick={() => cam.toggle()}
-          aria-label={cam.enabled ? 'Turn camera off' : 'Turn camera on'}
-          title={cam.enabled ? 'Camera off' : 'Camera on'}
+          aria-label={cam.enabled ? t('call.action.stopCamera') : t('call.action.startCamera')}
+          title={cam.enabled ? t('call.notification.cameraOff') : t('call.notification.cameraOn')}
           style={{
             ...controlButtonBase,
             ...(cam.enabled
@@ -437,9 +440,9 @@ const CallControls: React.FC<CallControlsProps> = ({
         <button
           onClick={() => screen.toggle()}
           aria-label={
-            screen.enabled ? 'Stop sharing screen' : 'Share screen'
+            screen.enabled ? t('call.action.stopSharing') : t('call.action.shareScreen')
           }
-          title={screen.enabled ? 'Stop sharing' : 'Share screen'}
+          title={screen.enabled ? t('call.action.stopSharing') : t('call.action.shareScreen')}
           style={{
             ...controlButtonBase,
             ...(screen.enabled
@@ -457,8 +460,8 @@ const CallControls: React.FC<CallControlsProps> = ({
 
       <button
         onClick={onHangup}
-        aria-label="End call"
-        title="End call"
+        aria-label={t('call.action.end')}
+        title={t('call.action.end')}
         style={{
           ...controlButtonBase,
           ...toneStyle('danger', primaryColor),
@@ -485,6 +488,7 @@ const VideoCallContent: React.FC<{
   showScreenShare = true,
   onToggleMinimize,
 }) => {
+  const t = useT();
   const roomName = useSelector((state: RootState) => state.call.roomName);
   const remoteParticipants = useRemoteParticipants();
   const peerJoined = remoteParticipants.length > 0;
@@ -532,7 +536,7 @@ const VideoCallContent: React.FC<{
 
   // Shared, server-anchored duration so both sides show the same time.
   const elapsed = useSharedCallElapsed();
-  const headerStatus = elapsed === null ? 'Ringing…' : formatDuration(elapsed);
+  const headerStatus = elapsed === null ? t('call.status.ringing') : formatDuration(elapsed);
 
   // Draggable self-view (picture-in-picture). Offset from its default corner.
   const selfView = useDraggable();
@@ -567,7 +571,7 @@ const VideoCallContent: React.FC<{
         }}
       >
         <span style={{ fontSize: 15, fontWeight: 600 }}>
-          {roomName || 'Video call'}
+          {roomName || t('call.videoCall')}
         </span>
         <span
           style={{
@@ -603,7 +607,7 @@ const VideoCallContent: React.FC<{
               />
               <line x1="3" y1="3" x2="21" y2="21" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
             </svg>
-            Muted
+            {t('call.participant.micOff')}
           </span>
         )}
       </div>
@@ -611,12 +615,12 @@ const VideoCallContent: React.FC<{
       {onToggleMinimize && (
         <button
           onClick={onToggleMinimize}
-          aria-label="Minimize call"
-          title="Minimize"
+          aria-label={t('call.action.minimize')}
+          title={t('call.action.minimize')}
           style={{
             position: 'absolute',
             top: 12,
-            right: 12,
+            insetInlineEnd: 12,
             zIndex: 11,
             width: 36,
             height: 36,
@@ -651,12 +655,12 @@ const VideoCallContent: React.FC<{
             padding: 24,
           }}
         >
-          <ProfileImagePlaceholder name={roomName || 'Video call'} size={120} />
+          <ProfileImagePlaceholder name={roomName || t('call.videoCall')} size={120} />
           <div style={{ fontSize: 20, fontWeight: 500 }}>
-            {roomName || 'Video call'}
+            {roomName || t('call.videoCall')}
           </div>
           <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.65)' }}>
-            {peerJoined ? "Peer's camera is off" : 'Ringing…'}
+            {peerJoined ? t('call.status.peerCameraOff') : t('call.status.ringing')}
           </div>
         </div>
         {mainTrack && (
@@ -722,17 +726,17 @@ const VideoCallContent: React.FC<{
               color: 'rgba(255,255,255,0.7)',
             }}
           >
-            <ProfileImagePlaceholder name="You" size={44} />
-            <span style={{ fontSize: 12 }}>Camera off</span>
+            <ProfileImagePlaceholder name={t('call.participant.you')} size={44} />
+            <span style={{ fontSize: 12 }}>{t('call.status.cameraOff')}</span>
           </div>
         )}
         {localMuted && (
           <span
-            aria-label="Your microphone is off"
-            title="Your microphone is off"
+            aria-label={t('call.selfMuted')}
+            title={t('call.selfMuted')}
             style={{
               position: 'absolute',
-              left: 8,
+              insetInlineStart: 8,
               bottom: 8,
               width: 26,
               height: 26,
@@ -805,6 +809,7 @@ const AudioCallContent: React.FC<{
   deviceError,
   onDismissDeviceError,
 }) => {
+  const t = useT();
   const connectionState = useConnectionState();
   const isConnected = connectionState === ConnectionState.Connected;
 
@@ -837,8 +842,8 @@ const AudioCallContent: React.FC<{
 
   const statusText = (() => {
     if (elapsed !== null) return formatDuration(elapsed);
-    if (isConnected) return 'Ringing…';
-    return 'Connecting…';
+    if (isConnected) return t('call.status.ringing');
+    return t('call.connecting');
   })();
 
   return (
@@ -875,12 +880,12 @@ const AudioCallContent: React.FC<{
       {onToggleMinimize && (
         <button
           onClick={onToggleMinimize}
-          aria-label="Minimize call"
-          title="Minimize"
+          aria-label={t('call.action.minimize')}
+          title={t('call.action.minimize')}
           style={{
             position: 'absolute',
             top: 12,
-            right: 12,
+            insetInlineEnd: 12,
             width: 36,
             height: 36,
             borderRadius: 999,
@@ -948,7 +953,7 @@ const AudioCallContent: React.FC<{
           )}
           <div style={{ position: 'relative', zIndex: 1 }}>
             <ProfileImagePlaceholder
-              name={roomName || 'Audio call'}
+              name={roomName || t('call.audioCall')}
               size={120}
             />
           </div>
@@ -970,7 +975,7 @@ const AudioCallContent: React.FC<{
               textAlign: 'center',
             }}
           >
-            {roomName || 'Audio call'}
+            {roomName || t('call.audioCall')}
           </div>
           <div
             style={{
@@ -998,7 +1003,7 @@ const AudioCallContent: React.FC<{
                 gap: 8,
                 maxWidth: 260,
                 boxSizing: 'border-box',
-                textAlign: 'left',
+                textAlign: 'start',
                 fontSize: 13,
                 color: DANGER,
                 background: 'rgba(229,57,53,0.06)',
@@ -1008,11 +1013,11 @@ const AudioCallContent: React.FC<{
                 lineHeight: 1.35,
               }}
             >
-              <span style={{ flex: 1 }}>{deviceError}</span>
+              <span style={{ flex: 1 }}>{translateCallText(deviceError, t)}</span>
               {onDismissDeviceError && (
                 <button
                   onClick={onDismissDeviceError}
-                  aria-label="Dismiss"
+                  aria-label={t('call.action.dismiss')}
                   style={{
                     flexShrink: 0,
                     border: 'none',
@@ -1041,7 +1046,7 @@ const AudioCallContent: React.FC<{
                   borderRadius: 999,
                 }}
               >
-                Your microphone is muted
+                {t('call.selfMuted')}
               </div>
             )
           )}
@@ -1057,7 +1062,9 @@ const AudioCallContent: React.FC<{
                 borderRadius: 999,
               }}
             >
-              {(roomName || 'Peer') + ' is muted'}
+              {t('call.peerMuted', {
+                name: roomName || t('call.participant.default'),
+              })}
             </div>
           )}
         </div>
@@ -1104,7 +1111,13 @@ const ParticipantTile: React.FC<ParticipantTileProps> = ({
   primaryColor,
   dark,
   isScreen,
-}) => (
+}) => {
+  const t = useT();
+  const shownName =
+    isLocal && name !== t('call.participant.you')
+      ? `${name} (${t('call.participant.you')})`
+      : name;
+  return (
   <div
     style={{
       position: 'relative',
@@ -1145,7 +1158,7 @@ const ParticipantTile: React.FC<ParticipantTileProps> = ({
     <div
       style={{
         position: video ? 'absolute' : 'static',
-        left: 8,
+        insetInlineStart: 8,
         bottom: 8,
         maxWidth: 'calc(100% - 16px)',
         display: 'flex',
@@ -1160,8 +1173,8 @@ const ParticipantTile: React.FC<ParticipantTileProps> = ({
     >
       {muted && (
         <span
-          aria-label="Microphone is off"
-          title="Microphone is off"
+          aria-label={t('call.participant.micOff')}
+          title={t('call.participant.micOff')}
           style={{
             width: 18,
             height: 18,
@@ -1200,12 +1213,12 @@ const ParticipantTile: React.FC<ParticipantTileProps> = ({
           whiteSpace: 'nowrap',
         }}
       >
-        {isLocal && name !== 'You' ? `${name} (You)` : name}
-        {isScreen ? ' - screen' : ''}
+        {isScreen ? t('call.participant.screen', { name: shownName }) : shownName}
       </span>
     </div>
   </div>
-);
+  );
+};
 
 // Group calls: a grid of everyone in the room instead of the 1:1 "remote
 // fills the stage, me in a corner" layout. Works for audio (avatars) and video
@@ -1229,6 +1242,7 @@ const GroupCallContent: React.FC<{
   deviceError,
   onDismissDeviceError,
 }) => {
+  const t = useT();
   const roomName = useSelector((state: RootState) => state.call.roomName);
   const participants = useParticipants();
   const speaking = useSpeakingParticipants();
@@ -1259,14 +1273,14 @@ const GroupCallContent: React.FC<{
   const speakingIds = new Set(speaking.map((p) => p.identity));
 
   const nameOf = (p: { name?: string; identity: string; isLocal: boolean }) =>
-    (p.name || p.identity || (p.isLocal ? 'You' : 'Participant')) as string;
+    (p.name || p.identity || (p.isLocal ? t('call.participant.you') : t('call.participant.default'))) as string;
 
   const statusText =
     elapsed !== null
       ? `${participants.length} participants · ${formatDuration(elapsed)}`
       : connectionState === ConnectionState.Connected
-        ? 'Waiting for others…'
-        : 'Connecting…';
+        ? t('call.status.waitingForOthers')
+        : t('call.connecting');
 
   const tiles: React.ReactNode[] = [];
   for (const p of ordered) {
@@ -1302,7 +1316,7 @@ const GroupCallContent: React.FC<{
     );
   }
 
-  const title = roomName || (kind === 'video' ? 'Group video call' : 'Group audio call');
+  const title = roomName || (kind === 'video' ? t('call.groupVideoCall') : t('call.groupAudioCall'));
 
   return (
     <div
@@ -1341,12 +1355,12 @@ const GroupCallContent: React.FC<{
       {onToggleMinimize && (
         <button
           onClick={onToggleMinimize}
-          aria-label="Minimize call"
-          title="Minimize"
+          aria-label={t('call.action.minimize')}
+          title={t('call.action.minimize')}
           style={{
             position: 'absolute',
             top: 12,
-            right: 12,
+            insetInlineEnd: 12,
             zIndex: 11,
             width: 36,
             height: 36,
@@ -1380,11 +1394,11 @@ const GroupCallContent: React.FC<{
             borderRadius: 14,
           }}
         >
-          <span style={{ flex: 1 }}>{deviceError}</span>
+          <span style={{ flex: 1 }}>{translateCallText(deviceError, t)}</span>
           {onDismissDeviceError && (
             <button
               onClick={onDismissDeviceError}
-              aria-label="Dismiss"
+              aria-label={t('call.action.dismiss')}
               style={{
                 border: 'none',
                 background: 'transparent',
@@ -1512,6 +1526,7 @@ const CompactCallContent: React.FC<{
   icons?: VideoCallIcons;
   isGroup?: boolean;
 }> = ({ primaryColor, onHangup, onToggleMinimize, icons, isGroup }) => {
+  const t = useT();
   const roomName = useSelector((state: RootState) => state.call.roomName);
   const elapsed = useSharedCallElapsed(isGroup);
   const mic = useTrackToggle({ source: Track.Source.Microphone });
@@ -1528,7 +1543,7 @@ const CompactCallContent: React.FC<{
         color: '#fff',
       }}
     >
-      <ProfileImagePlaceholder name={roomName || 'Call'} size={36} />
+      <ProfileImagePlaceholder name={roomName || t('call.title')} size={36} />
       <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
         <span
           style={{
@@ -1539,7 +1554,7 @@ const CompactCallContent: React.FC<{
             textOverflow: 'ellipsis',
           }}
         >
-          {roomName || 'Call'}
+          {roomName || t('call.title')}
         </span>
         <span
           style={{
@@ -1550,16 +1565,16 @@ const CompactCallContent: React.FC<{
         >
           {elapsed === null
             ? isGroup
-              ? 'Waiting for others…'
-              : 'Ringing…'
+              ? t('call.status.waitingForOthers')
+              : t('call.status.ringing')
             : formatDuration(elapsed)}
         </span>
       </div>
 
       <button
         onClick={() => mic.toggle()}
-        aria-label={mic.enabled ? 'Mute microphone' : 'Unmute microphone'}
-        title={mic.enabled ? 'Mute' : 'Unmute'}
+        aria-label={mic.enabled ? t('call.action.muteMic') : t('call.action.unmuteMic')}
+        title={mic.enabled ? t('call.notification.mute') : t('call.notification.unmute')}
         style={{
           ...controlButtonBase,
           width: 38,
@@ -1580,8 +1595,8 @@ const CompactCallContent: React.FC<{
 
       <button
         onClick={onHangup}
-        aria-label="End call"
-        title="End call"
+        aria-label={t('call.action.end')}
+        title={t('call.action.end')}
         style={{
           ...controlButtonBase,
           width: 38,
@@ -1595,8 +1610,8 @@ const CompactCallContent: React.FC<{
       {onToggleMinimize && (
         <button
           onClick={onToggleMinimize}
-          aria-label="Expand call"
-          title="Expand"
+          aria-label={t('call.action.expand')}
+          title={t('call.action.expand')}
           style={{
             ...controlButtonBase,
             width: 38,
@@ -1668,6 +1683,7 @@ export const VideoCallSession: React.FC<VideoCallSessionProps> = ({
   onNoAnswer,
   noAnswerDeadline,
 }) => {
+  const t = useT();
   const isAudioOnly = kind === 'audio';
   // Read the initial device state from refs so the connect effect stays
   // dependency-stable (it must run exactly once - see the callback refs below).
@@ -1884,10 +1900,10 @@ export const VideoCallSession: React.FC<VideoCallSessionProps> = ({
             boxShadow: '0 6px 18px rgba(0,0,0,0.25)',
           }}
         >
-          <span style={{ flex: 1 }}>{deviceError}</span>
+          <span style={{ flex: 1 }}>{translateCallText(deviceError, t)}</span>
           <button
             onClick={() => setDeviceError(null)}
-            aria-label="Dismiss"
+            aria-label={t('call.action.dismiss')}
             style={{
               border: 'none',
               background: 'transparent',

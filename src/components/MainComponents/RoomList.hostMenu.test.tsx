@@ -39,7 +39,7 @@ describe('room list burger menu (config.headerMenu)', () => {
 
     expect(screen.getByText('Profile')).toBeTruthy();
     expect(screen.getByText('Settings')).toBeTruthy();
-    expect(screen.getByText('Logout')).toBeTruthy();
+    expect(screen.getByText('Log Out')).toBeTruthy();
   });
 
   it('calls the host handler instead of opening the dropdown', () => {
@@ -51,7 +51,7 @@ describe('room list burger menu (config.headerMenu)', () => {
     expect(headerMenu).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Profile')).toBeNull();
     expect(screen.queryByText('Settings')).toBeNull();
-    expect(screen.queryByText('Logout')).toBeNull();
+    expect(screen.queryByText('Log Out')).toBeNull();
   });
 
   it('keeps the burger labelled through i18n so it stays reachable', () => {

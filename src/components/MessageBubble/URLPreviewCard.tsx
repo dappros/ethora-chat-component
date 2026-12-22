@@ -16,7 +16,7 @@ const PreviewContainer = styled.div`
   background-color: var(--ethora-color-bg, #ffffff);
   display: flex;
   flex-direction: column;
-  text-align: left;
+  text-align: start;
   box-shadow: var(--ethora-shadow-sm, 0 1px 2px rgba(16, 24, 40, 0.06));
   margin: 4px 0px;
 `;
@@ -160,9 +160,9 @@ const URLPreviewCard: React.FC<URLPreviewCardProps> = ({ url }) => {
       {previewData.image && (
         <PreviewImage src={safeImageUrl(previewData.image)} alt="Preview" />
       )}
-      {previewData.title && <PreviewTitle>{previewData.title}</PreviewTitle>}
+      {previewData.title && <PreviewTitle dir="auto">{previewData.title}</PreviewTitle>}
       {previewData.description && (
-        <PreviewDescription>{previewData.description}</PreviewDescription>
+        <PreviewDescription dir="auto">{previewData.description}</PreviewDescription>
       )}
       <PreviewUrl
         href={url}

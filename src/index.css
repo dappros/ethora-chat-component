@@ -258,3 +258,8 @@
     transform: translateX(-50%) !important;
   }
 }
+
+/* Icons that point along the reading direction (back, next, send, leave). */
+.ethora-chat-root[dir='rtl'] .ethora-mirror-rtl {
+  transform: scaleX(-1);
+}

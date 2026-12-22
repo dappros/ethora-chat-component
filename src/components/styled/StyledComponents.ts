@@ -383,6 +383,14 @@ const maskCss = (mask: string) => css`
   mask-repeat: no-repeat;
 `;
 
+// The tail is a drawing: mirrored styles move it to the other side, this turns it.
+const tailRtl = css`
+  .ethora-chat-root[dir='rtl'] &::before,
+  .ethora-chat-root[dir='rtl'] &::after {
+    transform: scaleX(-1);
+  }
+`;
+
 /**
  * The speech-bubble tail on the bottom outer corner: own messages point out of
  * the bottom right, others out of the bottom left. Both are masked
@@ -409,6 +417,7 @@ const bubbleTail = (props: { $isUser: boolean; $deleted: boolean }) => {
         ${maskCss(mask)}
         pointer-events: none;
       }
+      ${tailRtl}
     `;
   }
   const fillMask = maskUrl(
@@ -444,6 +453,7 @@ const bubbleTail = (props: { $isUser: boolean; $deleted: boolean }) => {
       ${maskCss(fillMask)}
       pointer-events: none;
     }
+    ${tailRtl}
   `;
 };
 
@@ -474,7 +484,7 @@ export const CustomMessageBubble = styled.div<{
       : `${BUBBLE_RADIUS_PX}px ${BUBBLE_RADIUS_PX}px ${BUBBLE_RADIUS_PX}px ${small}`;
   }};
   color: var(--ethora-color-text, #141414);
-  text-align: left;
+  text-align: start;
   display: flex;
   flex-direction: column;
   background-color: ${(props) => bubbleFill(props)};

@@ -1,3 +1,4 @@
+import { translateCallText } from '../../calls/callText';
 import React, {
   useCallback,
   useEffect,
@@ -65,6 +66,7 @@ import {
   startCallOutcomeSync,
 } from '../../helpers/callOutcomeSync';
 import { declineChatCall } from '../../networking/api-requests/rooms.api';
+import { useT } from '../../i18n/useT';
 
 const visuallyHidden: React.CSSProperties = {
   position: 'absolute',
@@ -263,6 +265,7 @@ const RingingCard: React.FC<RingingCardProps> = ({
   onHangup,
   onDismiss,
 }) => {
+  const t = useT();
   // Sub-bar above the avatar - matches the chat's small grey LabelData
   // type used on profile / chat-info screens.
   return (
@@ -317,7 +320,7 @@ const RingingCard: React.FC<RingingCardProps> = ({
         )}
         <div style={{ position: 'relative', zIndex: 1 }}>
           <ProfileImagePlaceholder
-            name={roomName || 'Call'}
+            name={roomName || t('call.title')}
             size={120}
           />
         </div>
@@ -340,7 +343,7 @@ const RingingCard: React.FC<RingingCardProps> = ({
           }}
         >
           {roomName ||
-            (variant === 'incoming' ? NEUTRAL_INCOMING_CALL_LABEL : 'Call')}
+            (variant === 'incoming' ? t('call.incoming') : t('call.title'))}
         </div>
         <div
           style={{
@@ -374,7 +377,7 @@ const RingingCard: React.FC<RingingCardProps> = ({
             boxSizing: 'border-box',
           }}
         >
-          {errorMessage}
+          {translateCallText(errorMessage, t)}
         </div>
       )}
 
@@ -392,16 +395,16 @@ const RingingCard: React.FC<RingingCardProps> = ({
           <>
             <button
               onClick={onDecline}
-              aria-label="Decline call"
-              title="Decline"
+              aria-label={t('call.action.decline')}
+              title={t('call.action.decline')}
               style={circleActionStyle(DANGER)}
             >
               {icons?.decline ?? <HangUpIcon color="#FFFFFF" />}
             </button>
             <button
               onClick={onAccept}
-              aria-label="Accept call"
-              title="Accept"
+              aria-label={t('call.action.accept')}
+              title={t('call.action.accept')}
               style={circleActionStyle('#10B981')}
             >
               {icons?.accept ??
@@ -416,8 +419,8 @@ const RingingCard: React.FC<RingingCardProps> = ({
         {variant === 'outgoing' && (
           <button
             onClick={onHangup}
-            aria-label="Cancel call"
-            title="Cancel"
+            aria-label={t('call.action.cancel')}
+            title={t('call.action.cancel')}
             style={circleActionStyle(DANGER)}
           >
             {icons?.hangup ?? <HangUpIcon color="#FFFFFF" />}
@@ -426,7 +429,7 @@ const RingingCard: React.FC<RingingCardProps> = ({
         {variant === 'error' && (
           <Button
             onClick={onDismiss}
-            text="Dismiss"
+            text={t('call.action.dismiss')}
             style={{ minWidth: 120, width: 'auto', backgroundColor: primaryColor }}
             unstyled
             variant="filled"
@@ -438,6 +441,7 @@ const RingingCard: React.FC<RingingCardProps> = ({
 };
 
 const VideoCallOverlayView: React.FC = () => {
+  const t = useT();
   const dispatch = useDispatch();
   const reduxStore = useStore<RootState>();
   const call = useSelector((state: RootState) => state.call);
@@ -652,6 +656,12 @@ const VideoCallOverlayView: React.FC = () => {
             scope: notificationScope,
             useServiceWorker: pushServiceWorkerEnabled,
             onClick: () => window.focus(),
+            text: {
+              title: t(
+                ringing.kind === 'audio' ? 'call.missedAudio' : 'call.missedVideo'
+              ),
+              body: t('notification.tapToOpen'),
+            },
           }
         );
       }
@@ -674,6 +684,7 @@ const VideoCallOverlayView: React.FC = () => {
     pushBadgePath,
     notificationScope,
     pushServiceWorkerEnabled,
+    t,
   ]);
 
   // Whenever a ring ends (answered, declined, cancelled by the caller, timed
@@ -741,13 +752,13 @@ const VideoCallOverlayView: React.FC = () => {
     // tab mid-ring notifies from here (same tag, so nothing is duplicated).
     if (wasCallRaisedFromPush(key)) return;
 
-    const title = `Incoming ${call.kind === 'audio' ? 'audio' : 'video'} call${
-      call.roomName ? ` · ${call.roomName}` : ''
-    }`;
+    const title = `${t(
+      call.kind === 'audio' ? 'call.incomingAudio' : 'call.incomingVideo'
+    )}${call.roomName ? ` · ${call.roomName}` : ''}`;
     void showCallNotification(
       title,
       {
-        body: 'Tap to answer',
+        body: t('call.notification.tapToAnswer'),
         icon: config?.pushNotifications?.iconPath || '/favicon.ico',
         badge:
           config?.pushNotifications?.badgePath ||
@@ -775,6 +786,10 @@ const VideoCallOverlayView: React.FC = () => {
         useServiceWorker: config?.pushNotifications?.enabled === true,
         onClick: () => window.focus(),
         expiresAt: answerUntil,
+        actions: [
+          { action: 'answer', title: t('call.action.answer') },
+          { action: 'decline', title: t('call.action.reject') },
+        ],
       }
     );
   }, [
@@ -796,34 +811,45 @@ const VideoCallOverlayView: React.FC = () => {
     config?.pushNotifications?.iconPath,
     config?.pushNotifications?.badgePath,
     notificationScope,
+    t,
   ]);
 
   const noAnswer = call.phase === 'error' && call.error === CALL_NO_ANSWER_MESSAGE;
   const ringingHeader = useMemo(() => {
-    if (noAnswer) return CALL_NO_ANSWER_MESSAGE;
+    if (noAnswer) return t('call.noAnswer');
     if (call.direction === 'incoming') {
-      return `Incoming ${call.isGroup ? 'group ' : ''}${call.kind === 'audio' ? 'audio' : 'video'} call`;
+      if (call.isGroup) {
+        return t(
+          call.kind === 'audio'
+            ? 'call.incomingGroupAudio'
+            : 'call.incomingGroupVideo'
+        );
+      }
+      return t(
+        call.kind === 'audio' ? 'call.incomingAudio' : 'call.incomingVideo'
+      );
     }
-    if (call.phase === 'requesting') return 'Calling…';
-    if (call.phase === 'connecting') return 'Connecting…';
-    if (call.phase === 'error') return 'Call failed';
-    return 'Call';
-  }, [call.direction, call.phase, call.kind, call.isGroup, noAnswer]);
+    if (call.phase === 'requesting') return t('call.calling');
+    if (call.phase === 'connecting') return t('call.connecting');
+    if (call.phase === 'error') return t('call.failed');
+    return t('call.title');
+  }, [call.direction, call.phase, call.kind, call.isGroup, noAnswer, t]);
 
   const ringingSubtitle = useMemo(() => {
-    const noun = call.kind === 'audio' ? 'Audio call' : 'Video call';
     // The card title is the room's name; make it clear it is a group ring.
-    const label = call.isGroup ? `Group ${noun.toLowerCase()}` : noun;
+    const label = call.isGroup
+      ? t(call.kind === 'audio' ? 'call.groupAudioCall' : 'call.groupVideoCall')
+      : t(call.kind === 'audio' ? 'call.audioCall' : 'call.videoCall');
     if (call.direction === 'incoming') {
       // "<person> is calling in <room>" once both are known.
       return call.isGroup && call.callerName && call.roomName
-        ? `${call.callerName} is calling in ${call.roomName}`
+        ? t('call.callingIn', { name: call.callerName, room: call.roomName })
         : label;
     }
     if (call.phase === 'connecting') {
-      return isP2P ? 'Connecting…' : 'Connecting to room';
+      return isP2P ? t('call.connecting') : t('call.connectingToRoom');
     }
-    if (call.phase === 'error' && !noAnswer) return 'Please try again later';
+    if (call.phase === 'error' && !noAnswer) return t('call.tryAgainLater');
     return label;
   }, [
     call.direction,
@@ -834,6 +860,7 @@ const VideoCallOverlayView: React.FC = () => {
     call.roomName,
     isP2P,
     noAnswer,
+    t,
   ]);
 
   const terminateCall = useCallback(
@@ -987,12 +1014,14 @@ const VideoCallOverlayView: React.FC = () => {
     call.direction === 'incoming'
       ? ringingHeader
       : showSession
-        ? `Call with ${call.roomName || 'contact'}`
+        ? t('call.with', {
+            name: call.roomName || t('call.participant.default'),
+          })
         : ringingHeader;
 
   // Screen-reader status announcement.
   const liveStatus = showSession
-    ? `In call with ${call.roomName || 'contact'}`
+    ? t('call.with', { name: call.roomName || t('call.participant.default') })
     : `${ringingHeader}${call.roomName ? `, ${call.roomName}` : ''}`;
 
   // The active session lives in one stable element whether full or minimized,
@@ -1112,7 +1141,7 @@ const VideoCallOverlayView: React.FC = () => {
                 ? null
                 : call.error ||
                   (!livekitUrl && !isP2P
-                    ? 'Video calls unavailable: missing livekitUrl in config.videoCalls'
+                    ? t('call.error.missingLivekitUrl')
                     : null)
             }
             onDismiss={() => dispatch(resetCall())}

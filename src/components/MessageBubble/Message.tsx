@@ -77,7 +77,7 @@ import {
   MachineTranslationNotice,
   showsMachineTranslationNotice,
 } from './MachineTranslationNotice';
-import { useT } from '../../i18n/useT';
+import { useT, useUiLocale } from '../../i18n/useT';
 import QuickReplies from './QuickReplies';
 import {
   parseQuickReplies,
@@ -196,7 +196,7 @@ const TickTooltip = styled.span`
   font-size: 12px;
   width: max-content;
   max-width: 260px;
-  text-align: left;
+  text-align: start;
   pointer-events: none;
   z-index: 1;
 `;
@@ -227,6 +227,7 @@ const Message: React.FC<MessageProps> = forwardRef<
   const { client } = useXmppClient();
   const { sendMessage } = useSendMessage();
   const t = useT();
+  const uiLocale = useUiLocale();
   const { user, config, langSource, translateMode, translateSendEnabled } =
     useChatSettingState();
   const { idSet } = useMessageHeapState();
@@ -924,7 +925,7 @@ const Message: React.FC<MessageProps> = forwardRef<
           />
         </span>
       )}
-      {new Date(message.date).toLocaleTimeString([], {
+      {new Date(message.date).toLocaleTimeString(uiLocale, {
         hour: '2-digit',
         minute: '2-digit',
       })}
@@ -1028,7 +1029,7 @@ const Message: React.FC<MessageProps> = forwardRef<
             >
               {shownSenderName}
               {senderSuspended && (
-                <SuspendedBadge style={{ marginLeft: 6 }} />
+                <SuspendedBadge style={{ marginInlineStart: 6 }} />
               )}
             </CustomUserName>
           )}
@@ -1114,6 +1115,7 @@ const Message: React.FC<MessageProps> = forwardRef<
                   const body = (
                     <div
                       className="message-body"
+                      dir="auto"
                       style={{ minWidth: 0 }}
                       ref={onDemandRef}
                     >

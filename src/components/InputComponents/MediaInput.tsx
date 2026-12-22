@@ -89,7 +89,7 @@ const MediaInput: React.FC<MediaInputProps> = ({
                 style={{
                   position: 'absolute',
                   top: 4,
-                  right: 4,
+                  insetInlineEnd: 4,
                   height: 20,
                   width: 20,
                   borderRadius: 'var(--ethora-radius-full, 999px)',

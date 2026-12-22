@@ -82,7 +82,7 @@ const Details = styled.dl`
   border: 1px solid var(--ethora-color-border, #e4e7ec);
   border-radius: var(--ethora-radius-md, 12px);
   background: var(--ethora-color-bg-subtle, #f3f6fc);
-  text-align: left;
+  text-align: start;
 `;
 
 const DetailRow = styled.div`

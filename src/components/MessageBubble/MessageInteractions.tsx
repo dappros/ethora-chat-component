@@ -263,7 +263,7 @@ const MessageInteractions: React.FC<MessageInteractionsProps> = ({
                 skinTonePosition="none"
                 searchPosition="static"
                 onEmojiSelect={(emoji, e) => handleEmojiSelect(emoji, e)}
-                title="Pick emoji"
+                title={t('action.pickEmoji')}
                 emoji="point_up"
                 theme="light"
                 previewPosition="none"

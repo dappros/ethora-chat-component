@@ -395,7 +395,7 @@ const ChatRoomItem: React.FC<ChatRoomItemProps> = ({
         </div>
         <div
           style={{
-            textAlign: 'right',
+            textAlign: 'end',
             display: 'flex',
             width: '100%',
             justifyContent: 'space-between',

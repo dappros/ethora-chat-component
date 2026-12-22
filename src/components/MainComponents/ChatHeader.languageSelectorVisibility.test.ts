@@ -16,6 +16,11 @@ describe('shouldShowLanguageSelector', () => {
     ).toBe(false);
   });
 
+  it('hides the picker when the install has no translate languages', () => {
+    expect(shouldShowLanguageSelector({ enabled: true, languages: [] })).toBe(false);
+    expect(shouldShowLanguageSelector({ enabled: true, languages: ['tr-TR'] })).toBe(true);
+  });
+
   it('an explicit true is the same as the default', () => {
     expect(
       shouldShowLanguageSelector({ enabled: true, showLanguageSelector: true })

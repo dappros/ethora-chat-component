@@ -174,7 +174,7 @@ export const FileSizeContainer = styled.div`
 export const FileSize = styled.span`
   color: var(--ethora-color-text-secondary, #53575a);
   overflow: hidden;
-  text-align: left;
+  text-align: start;
   font-weight: 500;
 `;
 

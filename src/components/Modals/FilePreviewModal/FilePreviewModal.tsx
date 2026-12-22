@@ -28,7 +28,7 @@ import {
   requestFileTokenRecovery,
   withFileToken,
 } from '../../../helpers/secureFileUrl';
-import { useT } from '../../../i18n/useT';
+import { useT, useUiLocale } from '../../../i18n/useT';
 import {
   FileKind,
   getFileExtension,
@@ -79,6 +79,7 @@ import {
   formatViewerDate,
   withRetryMarker,
 } from './ViewerChrome';
+import { useUiDirection } from '../../../i18n/ChatDirection';
 
 const isEditableTarget = (target: EventTarget | null): boolean => {
   const element = target as HTMLElement | null;
@@ -123,6 +124,8 @@ const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
 }) => {
   const dispatch = useDispatch();
   const t = useT();
+  const uiLocale = useUiLocale();
+  const rtl = useUiDirection() === 'rtl';
   // Modal.tsx keeps this mounted for the exit animation's duration after
   // close; the surface plays its own exit for that window.
   const isClosing = useIsModalExiting();
@@ -245,7 +248,7 @@ const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
     (viewerBlock?.url === activeFile.fileURL ? viewerBlock.reason : undefined);
   const entryCovered =
     (kind === 'image' || kind === 'video') && isCoveredEntry(entryInfo);
-  const dateText = formatViewerDate(current?.date ?? activeFile.date);
+  const dateText = formatViewerDate(current?.date ?? activeFile.date, uiLocale);
 
   const hasSource = Boolean(activeFile.fileURL);
   const imageFailed =
@@ -345,7 +348,7 @@ const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
         const tag = (event.target as HTMLElement | null)?.tagName;
         if (tag === 'VIDEO' || tag === 'AUDIO') return;
         event.preventDefault();
-        if (event.key === 'ArrowLeft') {
+        if ((event.key === 'ArrowLeft') !== rtl) {
           goPrevious();
         } else {
           goNext();

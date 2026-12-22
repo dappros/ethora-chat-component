@@ -52,7 +52,10 @@ import {
   getRoomByName,
   postPrivateRoom,
 } from '../../../networking/api-requests/rooms.api';
-import { LANGUAGE_OPTIONS } from '../../../helpers/constants/LANGUAGE_OPTIONS';
+import {
+  chatLanguageChoices,
+  findLanguageChoice,
+} from '../../../helpers/languageChoices';
 import { useToast } from '../../../context/ToastContext';
 import { createRoomFromApi } from '../../../helpers/createRoomFromApi';
 import { requestOutgoingCall } from '../../../calls/startCall';
@@ -458,11 +461,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
   const modalUser: any = selectedUser ?? user;
 
-  const findLanguage = () => {
-    if (langSource)
-      return LANGUAGE_OPTIONS.find((lang) => lang.id === langSource);
-    else return undefined;
-  };
+  const languageChoices = useMemo(() => chatLanguageChoices(config), [config]);
 
   const headerActions = !selectedUser ? (
     <>
@@ -524,7 +523,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({
               ? `${modalUser?.name}`
               : `${modalUser?.firstName} ${modalUser?.lastName}`}
             {selectedUserSuspended && (
-              <SuspendedBadge style={{ marginLeft: 8 }} />
+              <SuspendedBadge style={{ marginInlineStart: 8 }} />
             )}
           </ProfileHeroName>
         </ProfileHero>
@@ -540,7 +539,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({
           </DrawerDescriptionText>
         </DrawerSection>
 
-        {!selectedUser && config?.translates?.enabled && (
+        {!selectedUser && config?.translates?.enabled && languageChoices.length > 0 && (
           <DrawerSection>
             <DrawerSectionTitle>
               {t('modal.profile.preferences')}
@@ -549,11 +548,11 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({
               <DrawerCardBody>
                 <DrawerHint>{t('modal.profile.languageHint')}</DrawerHint>
                 <Select
-                  options={LANGUAGE_OPTIONS}
+                  options={languageChoices}
                   placeholder={t('language.select')}
                   onSelect={handleSelect}
                   accentColor={config?.colors?.primary}
-                  selectedValue={findLanguage()}
+                  selectedValue={findLanguageChoice(languageChoices, langSource)}
                 />
               </DrawerCardBody>
             </DrawerCard>
@@ -643,6 +642,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({
       showActions,
       user,
       config,
+      languageChoices,
       langSource,
       t,
     ]

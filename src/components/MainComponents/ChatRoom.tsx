@@ -40,6 +40,7 @@ import {
   usePrivatePeerXmppUsername,
 } from '../../hooks/useSuspendedPeers';
 import { SuspendedPeerNotice } from '../TrustSafety/SuspendedPeer';
+import { useT } from '../../i18n/useT';
 
 // What ChatRoom renders from the active room. Built by a selector that returns
 // primitives and stable references only, so the component re-renders when
@@ -111,6 +112,7 @@ interface ChatRoomProps {
 
 const ChatRoom: React.FC<ChatRoomProps> = React.memo(
   ({ CustomMessageComponent, handleBackClick }) => {
+  const t = useT();
     const { CustomInputComponent } = useCustomComponents();
     const { client, providerBootstrapStatus, initMode } = useXmppClient();
     const dispatch = useDispatch();
@@ -425,7 +427,7 @@ const ChatRoom: React.FC<ChatRoomProps> = React.memo(
       if (roomsResolvedCleanly) {
         return (
           <NonRoomChat>
-            No room. Let's create one!
+            {t('room.none')}
             <NewChatModal />
           </NonRoomChat>
         );
@@ -438,7 +440,7 @@ const ChatRoom: React.FC<ChatRoomProps> = React.memo(
       // worth saying out loud whatever the connection is doing;
       // useChatWrapperInit is already retrying on its own timer.
       if (roomsLoadError) {
-        return <NonRoomChat>Couldn't load your chats. Retrying...</NonRoomChat>;
+        return <NonRoomChat>{t('room.loadFailed')}</NonRoomChat>;
       }
 
       return (

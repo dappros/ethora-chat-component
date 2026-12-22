@@ -1,20 +1,24 @@
-// Regional variants for the three languages LANGUAGE_OPTIONS currently
-// offers, matching the deployment's actual reader regions - Canadian
-// English/French, US Spanish. Bare 2-letter codes stay valid alongside
-// them (toBaseLanguage reduces either form to the same base for i18n
-// string-table lookups and translation-language comparisons), since other
-// flows (config.translates.translations, resolveExternalReaderLocaleLangSource)
-// still produce or accept the bare form.
+import type { UiLanguageId } from '../../i18n/languages';
+
+// The offered languages with their region (see i18n/languages.ts), plus the
+// bare 2-letter codes: toBaseLanguage reduces either form to the same base, and
+// some flows (config.translates.translations, readerLocale) use the bare form.
 export type Iso639_1Codes =
+  | UiLanguageId
   | 'en'
-  | 'en-CA'
+  | 'zh'
   | 'es'
-  | 'es-US'
+  | 'ar'
   | 'pt'
-  | 'ht'
+  | 'uk'
+  | 'ja'
+  | 'tr'
+  | 'vi'
+  | 'ko'
+  | 'id'
   | 'fr'
-  | 'fr-CA'
-  | 'zh';
+  | 'it'
+  | 'ht';
 
 export interface Language {
   iso639_1: Iso639_1Codes;

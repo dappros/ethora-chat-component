@@ -68,6 +68,24 @@ describe('LanguageSelectorButton', () => {
     });
   });
 
+  it("lists the install's own languages when the host passed them", () => {
+    const { store } = renderWithTranslates({
+      enabled: true,
+      languages: ['en-CA', 'tr-TR', 'vi-VN'],
+    });
+
+    openPicker();
+
+    const rows = screen.getAllByRole('option');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'English✓',
+      'Türkçe',
+      'Tiếng Việt',
+    ]);
+    fireEvent.click(rows[1]);
+    expect(store.getState().chatSettingStore.langSource).toBe('tr-TR');
+  });
+
   it('marks the currently selected language', () => {
     // Options carry regional ids now (en-CA/es-US/fr-CA) - langSource must
     // match the exact id, not the bare base language.

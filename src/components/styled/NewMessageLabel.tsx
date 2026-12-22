@@ -1,6 +1,7 @@
 import React from 'react';
 import styled from 'styled-components';
 import { Line } from './StyledComponents';
+import { useT } from '../../i18n/useT';
 
 const Container = styled.div`
   display: flex;
@@ -34,9 +35,10 @@ interface NewMessageLabelProps {
 }
 
 const NewMessageLabel: React.FC<NewMessageLabelProps> = ({ color }) => {
+  const t = useT();
   return (
     <Container>
-      <StyledLabel color={color}>New messages</StyledLabel>
+      <StyledLabel color={color}>{t('message.newMessages')}</StyledLabel>
     </Container>
   );
 };

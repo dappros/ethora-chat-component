@@ -79,6 +79,7 @@
     "rehype-sanitize": "^6.0.0",
     "remark-gfm": "^4.0.1",
     "styled-components": "^6.1.19",
+    "stylis-plugin-rtl": "^2.1.1",
     "uuid": "^11.1.0",
     "wavesurfer.js": "^7.9.6"
   },

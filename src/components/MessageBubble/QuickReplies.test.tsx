@@ -1,8 +1,17 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import {
+  render as rtlRender,
+  screen,
+  fireEvent,
+} from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { store } from '../../roomStore';
 import QuickReplies from './QuickReplies';
 import { resetAnsweredQuickReplies } from '../../helpers/quickReplies';
+
+const render = (ui: React.ReactElement) =>
+  rtlRender(<Provider store={store}>{ui}</Provider>);
 
 const LONG_LABEL =
   'Could you walk me through how the quarterly insurance claim reconciliation works';

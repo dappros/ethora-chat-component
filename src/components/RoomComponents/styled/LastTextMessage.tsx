@@ -5,10 +5,12 @@ import {
   LastRoomMessageText,
 } from './StyledRoomComponents';
 import { LastMessage } from '../../../types/types';
+import { useT } from '../../../i18n/useT';
 
 interface LastTextMessageProps extends Pick<LastMessage, 'user' | 'body'> {}
 
 const LastTextMessage: FC<LastTextMessageProps> = ({ user, body }) => {
+  const t = useT();
   // An empty name (nothing resolved one, or only an opaque xmpp id exists)
   // omits line 1 entirely: the message then centres in the block instead of
   // sitting under an empty row.
@@ -21,7 +23,7 @@ const LastTextMessage: FC<LastTextMessageProps> = ({ user, body }) => {
         </LastRoomMessageName>
       )}
       <LastRoomMessageText data-testid="last-message-line">
-        {body || 'Chat created'}
+        <bdi>{body || t('room.chatCreated')}</bdi>
       </LastRoomMessageText>
     </LastRoomMessageContainer>
   );

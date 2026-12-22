@@ -18,7 +18,7 @@ import {
 } from '../styled/StyledComponents';
 import { MessageAvatarPhoto } from '../MessageBubble/MessageAvatarPhoto';
 import { useCustomComponents } from '../../context/CustomComponentsContext';
-import { useT } from '../../i18n/useT';
+import { useT, useUiLocale } from '../../i18n/useT';
 import { formatCallLogLabel } from '../../helpers/callLogMessage';
 import ScheduledCallCard from '../ScheduledCalls/ScheduledCallCard';
 
@@ -54,6 +54,7 @@ const MessageContainerBase: FC<MessageContainerProps> = ({
 }) => {
   const { CustomDaySeparator, CustomNewMessageLabel } = useCustomComponents();
   const t = useT();
+  const uiLocale = useUiLocale();
   const isUser = message.user.id === xmppUsername;
   // Must be read unconditionally, before the early returns below
   // (react-hooks/rules-of-hooks).
@@ -67,7 +68,7 @@ const MessageContainerBase: FC<MessageContainerProps> = ({
   // Intl.DateTimeFormat construction ran on every render of every row.
   const formattedDate = useMemo(() => {
     try {
-      return new Intl.DateTimeFormat(undefined, {
+      return new Intl.DateTimeFormat(uiLocale, {
         weekday: 'long',
         month: 'long',
         day: 'numeric',
@@ -76,7 +77,7 @@ const MessageContainerBase: FC<MessageContainerProps> = ({
     } catch {
       return messageDate.toDateString();
     }
-  }, [message.date]);
+  }, [message.date, uiLocale]);
 
   const renderDaySeparator = () => {
     if (!showDateLabel) {
@@ -207,10 +208,10 @@ const MessageContainerBase: FC<MessageContainerProps> = ({
           {!CustomMessage ? (
             <>
               <MessageTimestamp>
-                {messageDate.toLocaleTimeString()}
+                {messageDate.toLocaleTimeString(uiLocale)}
               </MessageTimestamp>
               <UserName>{message.user.name}: </UserName>
-              <MessageText>{message.body}</MessageText>
+              <MessageText dir="auto">{message.body}</MessageText>
             </>
           ) : (
             <MessageComponent

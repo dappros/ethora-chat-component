@@ -1,6 +1,7 @@
 import React, { FC } from 'react';
 import { EditIcon } from '../../assets/icons';
 import { styled } from 'styled-components';
+import { useT } from '../../i18n/useT';
 
 export const EditContainer = styled.div`
   background-color: #0052CD0D;
@@ -50,21 +51,23 @@ interface EditWrapperProps {
 }
 
 export const EditWrapper: FC<EditWrapperProps> = ({ text, onClose }) => {
+  const t = useT();
   return (
     <EditContainer>
       <EditInfoBox>
         <div style={{
-          padding: '9px 20px 9px 0',
-          borderRight: '1px solid #0052CD'
+          paddingBlock: 9,
+          paddingInlineEnd: 20,
+          borderInlineEnd: '1px solid #0052CD'
         }}>
           <EditIcon color='#0052CD'/>
         </div>
-        <div style={{paddingLeft: 20}}>
-          <EditTitle>Edit Message</EditTitle>
+        <div style={{ paddingInlineStart: 20 }}>
+          <EditTitle>{t('message.editTitle')}</EditTitle>
           <EditText>{text}</EditText>
         </div>
       </EditInfoBox>
-      <EditCloseButton onClick={onClose}>
+      <EditCloseButton onClick={onClose} aria-label={t('action.cancel')}>
           &times;
       </EditCloseButton>
     </EditContainer>

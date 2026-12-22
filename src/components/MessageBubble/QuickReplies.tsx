@@ -6,6 +6,7 @@ import {
 } from '../../helpers/quickReplies';
 import type { ChatColorScheme } from '../../types/types';
 import { useResolvedColorScheme } from '../../styles/tokens';
+import { useT } from '../../i18n/useT';
 
 // One rise-and-fade per pill, staggered by --qr-i. `backwards` (not `both`)
 // so the end state never outranks the hover transform.
@@ -63,7 +64,7 @@ const Chip = styled.button`
   font-size: 13.5px;
   font-weight: 500;
   line-height: 1.2;
-  text-align: left;
+  text-align: start;
   transition:
     background-color 160ms ease,
     border-color 160ms ease,
@@ -141,6 +142,7 @@ const QuickReplies: React.FC<QuickRepliesProps> = ({
   answered,
   onSelect,
 }) => {
+  const t = useT();
   const [locked, setLocked] = useState(!!answered);
   const accent = accentColor || '#0052CD';
   const dark = useResolvedColorScheme(colorScheme) === 'dark';
@@ -159,7 +161,7 @@ const QuickReplies: React.FC<QuickRepliesProps> = ({
   if (!replies.length || locked) return null;
 
   return (
-    <Row role="group" aria-label="Quick replies" $dark={dark} $accent={accent}>
+    <Row role="group" aria-label={t('message.quickReplies')} $dark={dark} $accent={accent}>
       {replies.map((reply, index) => (
         <Chip
           key={`${messageId}-${reply.questionId ?? index}-${reply.value}`}

@@ -1,3 +1,4 @@
+import { ChatDirection } from '../i18n/ChatDirection';
 import React, {
   ReactNode,
   createContext,
@@ -686,7 +687,9 @@ export const XmppProvider: React.FC<XmppProviderProps> = ({
               config.eventHandlers.onError with scope "call-overlay". */}
           <ChatErrorBoundary config={config} scope="call-overlay" silent>
             <React.Suspense fallback={null}>
-              <VideoCallOverlay />
+              <ChatDirection>
+                <VideoCallOverlay />
+              </ChatDirection>
             </React.Suspense>
           </ChatErrorBoundary>
         </MessageNotificationProvider>

@@ -2,6 +2,7 @@ import { styled } from 'styled-components';
 import { EmptyChatIllustration } from '../../assets/illustrations/EmptyChatIllustration';
 import { useChatSettingState } from '../../hooks/useChatSettingState';
 import { resolveIconColor } from '../../helpers/resolveIconColor';
+import { useT } from '../../i18n/useT';
 
 export const ChooseChatMessageContainer = styled.div`
   height: 100%;
@@ -47,6 +48,7 @@ interface ChooseChatMessageProps {
 }
 
 export const ChooseChatMessage = ({ unavailable }: ChooseChatMessageProps = {}) => {
+  const t = useT();
   const { config } = useChatSettingState();
 
   return (
@@ -54,12 +56,12 @@ export const ChooseChatMessage = ({ unavailable }: ChooseChatMessageProps = {}) 
     <EmptyChatIllustration width={240} style={{ color: resolveIconColor(config) }} />
     <ChooseChatMessageContainerBoxText>
       <ChooseChatTitle>
-        {unavailable ? "This chat isn't available" : 'Start a Conversation'}
+        {unavailable ? t('room.unavailable.title') : t('room.choose.title')}
       </ChooseChatTitle>
       <ChooseChatDescription>
         {unavailable
-          ? 'The link may have expired, or you may not be a member of this chat.'
-          : 'Choose a chat to start messaging.'}
+          ? t('room.unavailable.hint')
+          : t('room.choose.hint')}
       </ChooseChatDescription>
     </ChooseChatMessageContainerBoxText>
   </ChooseChatMessageContainer>

@@ -372,6 +372,7 @@ export const SendIcon = ({
     viewBox="0 0 40 40"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
+    className="ethora-mirror-rtl"
     {...props}
   >
     <circle cx="20" cy="20" r="20" fill={bgcolor} />
@@ -703,6 +704,7 @@ export const ReplyIcon = ({
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
+    className="ethora-mirror-rtl"
     {...props}
   >
     <path
@@ -849,6 +851,7 @@ export const LeaveIcon = ({ color = '#9F0000', ...props }) => (
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
+    className="ethora-mirror-rtl"
     {...props}
   >
     <path
@@ -878,6 +881,7 @@ export const BackIcon = ({
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
+    className="ethora-mirror-rtl"
     {...props}
   >
     <path
@@ -1161,6 +1165,7 @@ export const ChevronLeftIcon = ({
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
+    className="ethora-mirror-rtl"
     {...props}
   >
     <path
@@ -1183,6 +1188,7 @@ export const ChevronRightIcon = ({
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
+    className="ethora-mirror-rtl"
     {...props}
   >
     <path

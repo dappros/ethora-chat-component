@@ -189,7 +189,7 @@ const RowMain = styled.button`
   border: none;
   padding: 0;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
 
   &:focus-visible {
     outline: 2px solid var(--ethora-color-primary, #0052cd);

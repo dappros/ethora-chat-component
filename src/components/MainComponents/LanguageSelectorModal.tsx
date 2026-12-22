@@ -1,10 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   useResolvedColorScheme,
   useThemeTokenStyle,
 } from '../../styles/tokens';
 import { useModalDismiss } from '../../hooks/useModalDismiss';
+import { useUiDirection } from '../../i18n/ChatDirection';
 import { CHAT_ROOT_CLASS } from '../../styles/classNames';
 import styled from 'styled-components';
 import { useDispatch, useSelector } from 'react-redux';
@@ -15,7 +16,10 @@ import {
   setTranslateMode,
 } from '../../roomStore/chatSettingsSlice';
 import { GlobeIcon } from '../../assets/icons';
-import { LANGUAGE_OPTIONS } from '../../helpers/constants/LANGUAGE_OPTIONS';
+import {
+  chatLanguageChoices,
+  findLanguageChoice,
+} from '../../helpers/languageChoices';
 import { Iso639_1Codes } from '../../types/models/language.model';
 import { useT } from '../../i18n/useT';
 import { useChatSettingState } from '../../hooks/useChatSettingState';
@@ -97,7 +101,7 @@ const LanguageRow = styled.button<{ $selected: boolean; $accent: string }>`
   color: ${({ $selected, $accent }) => ($selected ? $accent : 'var(--ethora-color-text, #141414)')};
   font-size: 15px;
   font-weight: ${({ $selected }) => ($selected ? 600 : 400)};
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: background var(--ethora-motion-fast, 150ms);
 
@@ -163,6 +167,7 @@ const ModeButton = styled.button<{ $selected: boolean; $accent: string }>`
 
 export const LanguageSelectorButton: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const direction = useUiDirection();
   const dispatch = useDispatch();
   const t = useT();
   const { config, translateSendEnabled, translateMode } = useChatSettingState();
@@ -199,7 +204,11 @@ export const LanguageSelectorButton: React.FC = () => {
   // Default true: hosts that don't set this keep the language list they
   // already have. Set to false to keep only the enable/disable toggle -
   // for hosts driving the reader's language externally via readerLocale.
-  const showLanguageList = config?.translates?.showLanguageList !== false;
+  const languageChoices = useMemo(() => chatLanguageChoices(config), [config]);
+  const currentChoice = findLanguageChoice(languageChoices, langSource);
+  const showLanguageList =
+    config?.translates?.showLanguageList !== false &&
+    languageChoices.length > 0;
 
   const handleSelect = (code: Iso639_1Codes) => {
     dispatch(setLangSource(code));
@@ -225,6 +234,7 @@ export const LanguageSelectorButton: React.FC = () => {
         createPortal(
           <LanguageModalBackground
             className={CHAT_ROOT_CLASS}
+            dir={direction}
             onClick={() => setIsOpen(false)}
             style={portalTokenStyle}
             data-ethora-color-scheme={portalScheme}
@@ -283,8 +293,8 @@ export const LanguageSelectorButton: React.FC = () => {
               )}
               {showLanguageList && (
               <LanguageList role="listbox">
-                {LANGUAGE_OPTIONS.map((option) => {
-                  const selected = option.id === langSource;
+                {languageChoices.map((option) => {
+                  const selected = option.id === currentChoice?.id;
                   return (
                     <LanguageRow
                       key={option.id}

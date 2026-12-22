@@ -1,4 +1,5 @@
 // Context for managing in-app notifications (Telegram-style)
+import { ChatDirection, useUiDirection } from '../i18n/ChatDirection';
 import React, {
   createContext,
   useContext,
@@ -33,6 +34,7 @@ import {
   CHAT_ROOT_CLASS,
   NOTIFICATION_CONTAINER_CLASS,
 } from '../styles/classNames';
+import { useT } from '../i18n/useT';
 
 interface MessageNotificationContextType {
   showMessageNotification: (
@@ -75,6 +77,7 @@ export const MessageNotificationProvider: React.FC<{
   children: ReactNode;
   config?: IConfig;
 }> = ({ children, config: propConfig }) => {
+  const t = useT();
   const [notifications, setNotifications] = useState<MessageNotificationData[]>(
     []
   );
@@ -175,9 +178,12 @@ export const MessageNotificationProvider: React.FC<{
     colorScheme
   );
 
+  const direction = useUiDirection();
+
   // Add data attributes for CSS targeting
   const containerProps = {
     className: containerClassName,
+    dir: direction,
     'data-ethora-color-scheme': colorScheme,
     'data-position-horizontal': horizontal,
     'data-position-vertical': vertical,
@@ -406,6 +412,7 @@ export const MessageNotificationProvider: React.FC<{
       {children}
       {shouldRender && (
         <div style={{ ...tokenStyle, ...containerStyles }} {...containerProps}>
+          <ChatDirection>
           {notifications.map((notification) => {
             const NotificationComponent = notificationConfig?.customComponent || MessageNotificationToast;
             return (
@@ -424,10 +431,11 @@ export const MessageNotificationProvider: React.FC<{
           {notifications.length > 2 && (
             <div style={{ pointerEvents: 'auto', width: '100%' }}>
               <ClearAllButton type="button" onClick={clearAllNotifications}>
-                Clear all
+                {t('notification.clearAll')}
               </ClearAllButton>
             </div>
           )}
+          </ChatDirection>
         </div>
       )}
     </MessageNotificationContext.Provider>

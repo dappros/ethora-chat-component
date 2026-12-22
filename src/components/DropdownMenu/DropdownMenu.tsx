@@ -10,6 +10,7 @@ import Button from '../styled/Button';
 import { scaleInAnimation } from '../../styles/motion';
 import { useT } from '../../i18n/useT';
 import { useModalDismiss } from '../../hooks/useModalDismiss';
+import { useUiDirection } from '../../i18n/ChatDirection';
 
 interface MenuOption {
   label: string;
@@ -42,10 +43,11 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({
   const menuRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
+  const endSide = useUiDirection() === 'rtl' ? 'left' : 'right';
   const menuPosition =
     position === 'right'
-      ? { top: '60px', right: '-140px' }
-      : { top: '60px', right: '0px' };
+      ? { top: '60px', [endSide]: '-140px' }
+      : { top: '60px', [endSide]: '0px' };
 
   const closeMenu = useCallback(() => {
     setIsOpen(false);

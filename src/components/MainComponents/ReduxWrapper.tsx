@@ -23,6 +23,7 @@ import {
   useResolvedColorScheme,
   useThemeTokenStyle,
 } from '../../styles/tokens';
+import { ChatDirection, useUiDirection } from '../../i18n/ChatDirection';
 import { CHAT_ROOT_CLASS } from '../../styles/classNames';
 import { useChatSettingState } from '../../hooks/useChatSettingState';
 import ChatErrorBoundary from './ChatErrorBoundary';
@@ -76,6 +77,7 @@ const ChatRoot: React.FC<{
     config?.typography ?? storeConfig?.typography,
     scheme
   );
+  const direction = useUiDirection();
   const style = useMemo(
     () => ({ ...tokenStyle, ...chatRootStyle }),
     [tokenStyle]
@@ -83,6 +85,7 @@ const ChatRoot: React.FC<{
   return (
     <div
       className={CHAT_ROOT_CLASS}
+      dir={direction}
       style={style}
       data-ethora-color-scheme={scheme}
     >
@@ -90,7 +93,7 @@ const ChatRoot: React.FC<{
           otherwise have only the store to theme itself from and would spend
           the first frame in light. */}
       <HostConfigContext.Provider value={config}>
-        {children}
+        <ChatDirection>{children}</ChatDirection>
       </HostConfigContext.Provider>
     </div>
   );

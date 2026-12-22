@@ -1,3 +1,4 @@
+import { translateCallText } from '../../calls/callText';
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../roomStore';
@@ -31,6 +32,7 @@ import {
   hexToRgba,
   toneStyle,
 } from './VideoCallSession';
+import { useT } from '../../i18n/useT';
 
 // UI of a peer to peer 1:1 call. It mirrors the LiveKit 1:1 layouts in
 // VideoCallSession (dark video stage with a draggable self-view, light audio
@@ -78,20 +80,26 @@ const useElapsedSince = (startedAt: number | null): number | null => {
   return Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
 };
 
-const statusText = (snapshot: P2PSnapshot, elapsed: number | null): string => {
+type Translate = ReturnType<typeof useT>;
+
+const statusText = (
+  snapshot: P2PSnapshot,
+  elapsed: number | null,
+  t: Translate
+): string => {
   switch (snapshot.status) {
     case 'preparing':
-      return 'Starting…';
+      return t('call.status.starting');
     case 'waiting':
-      return 'Ringing…';
+      return t('call.status.ringing');
     case 'connecting':
-      return 'Connecting…';
+      return t('call.connecting');
     case 'reconnecting':
-      return 'Reconnecting…';
+      return t('call.status.reconnecting');
     case 'failed':
-      return 'Connection lost';
+      return t('call.error.p2pConnectionLost');
     default:
-      return elapsed === null ? 'Connecting…' : formatDuration(elapsed);
+      return elapsed === null ? t('call.connecting') : formatDuration(elapsed);
   }
 };
 
@@ -162,6 +170,7 @@ const Controls: React.FC<ControlsProps> = ({
   layout,
   icons,
 }) => {
+  const t = useT();
   const neutralBg = layout === 'overlay' ? 'rgba(255,255,255,0.14)' : SURFACE_MUTED;
   const neutralBorder =
     layout === 'overlay' ? 'rgba(255,255,255,0.18)' : DIVIDER;
@@ -182,8 +191,8 @@ const Controls: React.FC<ControlsProps> = ({
     >
       <button
         onClick={() => controller?.toggleMic()}
-        aria-label={snapshot.micEnabled ? 'Mute microphone' : 'Unmute microphone'}
-        title={snapshot.micEnabled ? 'Mute' : 'Unmute'}
+        aria-label={snapshot.micEnabled ? t('call.action.muteMic') : t('call.action.unmuteMic')}
+        title={snapshot.micEnabled ? t('call.notification.mute') : t('call.notification.unmute')}
         style={{
           ...controlButtonBase,
           ...(snapshot.micEnabled ? neutral : toneStyle('danger', primaryColor)),
@@ -197,8 +206,8 @@ const Controls: React.FC<ControlsProps> = ({
       {includeCamera && (
         <button
           onClick={() => void controller?.toggleCamera()}
-          aria-label={snapshot.camEnabled ? 'Turn camera off' : 'Turn camera on'}
-          title={snapshot.camEnabled ? 'Camera off' : 'Camera on'}
+          aria-label={snapshot.camEnabled ? t('call.action.stopCamera') : t('call.action.startCamera')}
+          title={snapshot.camEnabled ? t('call.notification.cameraOff') : t('call.notification.cameraOn')}
           style={{
             ...controlButtonBase,
             ...(snapshot.camEnabled
@@ -214,8 +223,8 @@ const Controls: React.FC<ControlsProps> = ({
 
       <button
         onClick={onHangup}
-        aria-label="End call"
-        title="End call"
+        aria-label={t('call.action.end')}
+        title={t('call.action.end')}
         style={{ ...controlButtonBase, ...toneStyle('danger', primaryColor) }}
       >
         {icons?.hangup ?? <HangUpIcon color="#FFFFFF" />}
@@ -224,7 +233,9 @@ const Controls: React.FC<ControlsProps> = ({
   );
 };
 
-const ReconnectingPill: React.FC = () => (
+const ReconnectingPill: React.FC = () => {
+  const t = useT();
+  return (
   <span
     role="status"
     style={{
@@ -237,9 +248,10 @@ const ReconnectingPill: React.FC = () => (
       color: '#fff',
     }}
   >
-    Connection unstable, reconnecting…
+    {t('call.status.unstable')}
   </span>
 );
+};
 
 interface ContentProps {
   controller: P2PCallController | null;
@@ -262,8 +274,9 @@ const VideoContent: React.FC<ContentProps> = ({
   onHangup,
   onToggleMinimize,
 }) => {
+  const t = useT();
   const selfView = useDraggable();
-  const title = roomName || 'Video call';
+  const title = roomName || t('call.videoCall');
   return (
     <div
       style={{
@@ -296,7 +309,7 @@ const VideoContent: React.FC<ContentProps> = ({
             fontVariantNumeric: 'tabular-nums',
           }}
         >
-          {statusText(snapshot, elapsed)}
+          {statusText(snapshot, elapsed, t)}
         </span>
         {snapshot.status === 'reconnecting' && <ReconnectingPill />}
       </div>
@@ -304,12 +317,12 @@ const VideoContent: React.FC<ContentProps> = ({
       {onToggleMinimize && (
         <button
           onClick={onToggleMinimize}
-          aria-label="Minimize call"
-          title="Minimize"
+          aria-label={t('call.action.minimize')}
+          title={t('call.action.minimize')}
           style={{
             position: 'absolute',
             top: 12,
-            right: 12,
+            insetInlineEnd: 12,
             zIndex: 11,
             width: 36,
             height: 36,
@@ -346,8 +359,8 @@ const VideoContent: React.FC<ContentProps> = ({
           <div style={{ fontSize: 20, fontWeight: 500 }}>{title}</div>
           <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.65)' }}>
             {snapshot.status === 'connected'
-              ? "Peer's camera is off"
-              : statusText(snapshot, elapsed)}
+              ? t('call.status.peerCameraOff')
+              : statusText(snapshot, elapsed, t)}
           </div>
         </div>
         {snapshot.remoteVideoLive && (
@@ -406,8 +419,8 @@ const VideoContent: React.FC<ContentProps> = ({
               color: 'rgba(255,255,255,0.7)',
             }}
           >
-            <ProfileImagePlaceholder name="You" size={44} />
-            <span style={{ fontSize: 12 }}>Camera off</span>
+            <ProfileImagePlaceholder name={t('call.participant.you')} size={44} />
+            <span style={{ fontSize: 12 }}>{t('call.status.cameraOff')}</span>
           </div>
         )}
       </div>
@@ -449,7 +462,9 @@ const AudioContent: React.FC<ContentProps> = ({
   icons,
   onHangup,
   onToggleMinimize,
-}) => (
+}) => {
+  const t = useT();
+  return (
   <div
     style={{
       position: 'relative',
@@ -470,12 +485,12 @@ const AudioContent: React.FC<ContentProps> = ({
     {onToggleMinimize && (
       <button
         onClick={onToggleMinimize}
-        aria-label="Minimize call"
-        title="Minimize"
+        aria-label={t('call.action.minimize')}
+        title={t('call.action.minimize')}
         style={{
           position: 'absolute',
           top: 12,
-          right: 12,
+          insetInlineEnd: 12,
           width: 36,
           height: 36,
           borderRadius: 999,
@@ -511,7 +526,7 @@ const AudioContent: React.FC<ContentProps> = ({
           justifyContent: 'center',
         }}
       >
-        <ProfileImagePlaceholder name={roomName || 'Audio call'} size={120} />
+        <ProfileImagePlaceholder name={roomName || t('call.audioCall')} size={120} />
       </div>
       <div
         style={{
@@ -529,7 +544,7 @@ const AudioContent: React.FC<ContentProps> = ({
             textAlign: 'center',
           }}
         >
-          {roomName || 'Audio call'}
+          {roomName || t('call.audioCall')}
         </div>
         <div
           style={{
@@ -539,7 +554,7 @@ const AudioContent: React.FC<ContentProps> = ({
             fontVariantNumeric: 'tabular-nums',
           }}
         >
-          {statusText(snapshot, elapsed)}
+          {statusText(snapshot, elapsed, t)}
         </div>
         {snapshot.status === 'reconnecting' && (
           <div
@@ -554,7 +569,7 @@ const AudioContent: React.FC<ContentProps> = ({
               borderRadius: 999,
             }}
           >
-            Connection unstable, reconnecting…
+            {t('call.status.unstable')}
           </div>
         )}
         {!snapshot.micEnabled && (
@@ -569,7 +584,7 @@ const AudioContent: React.FC<ContentProps> = ({
               borderRadius: 999,
             }}
           >
-            Your microphone is muted
+            {t('call.selfMuted')}
           </div>
         )}
       </div>
@@ -588,6 +603,7 @@ const AudioContent: React.FC<ContentProps> = ({
     </div>
   </div>
 );
+};
 
 const CompactContent: React.FC<ContentProps> = ({
   controller,
@@ -598,7 +614,9 @@ const CompactContent: React.FC<ContentProps> = ({
   icons,
   onHangup,
   onToggleMinimize,
-}) => (
+}) => {
+  const t = useT();
+  return (
   <div
     style={{
       display: 'flex',
@@ -610,7 +628,7 @@ const CompactContent: React.FC<ContentProps> = ({
       color: '#fff',
     }}
   >
-    <ProfileImagePlaceholder name={roomName || 'Call'} size={36} />
+    <ProfileImagePlaceholder name={roomName || t('call.title')} size={36} />
     <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 }}>
       <span
         style={{
@@ -621,7 +639,7 @@ const CompactContent: React.FC<ContentProps> = ({
           textOverflow: 'ellipsis',
         }}
       >
-        {roomName || 'Call'}
+        {roomName || t('call.title')}
       </span>
       <span
         style={{
@@ -630,14 +648,14 @@ const CompactContent: React.FC<ContentProps> = ({
           fontVariantNumeric: 'tabular-nums',
         }}
       >
-        {statusText(snapshot, elapsed)}
+        {statusText(snapshot, elapsed, t)}
       </span>
     </div>
 
     <button
       onClick={() => controller?.toggleMic()}
-      aria-label={snapshot.micEnabled ? 'Mute microphone' : 'Unmute microphone'}
-      title={snapshot.micEnabled ? 'Mute' : 'Unmute'}
+      aria-label={snapshot.micEnabled ? t('call.action.muteMic') : t('call.action.unmuteMic')}
+      title={snapshot.micEnabled ? t('call.notification.mute') : t('call.notification.unmute')}
       style={{
         ...controlButtonBase,
         width: 38,
@@ -658,8 +676,8 @@ const CompactContent: React.FC<ContentProps> = ({
 
     <button
       onClick={onHangup}
-      aria-label="End call"
-      title="End call"
+      aria-label={t('call.action.end')}
+      title={t('call.action.end')}
       style={{
         ...controlButtonBase,
         width: 38,
@@ -673,8 +691,8 @@ const CompactContent: React.FC<ContentProps> = ({
     {onToggleMinimize && (
       <button
         onClick={onToggleMinimize}
-        aria-label="Expand call"
-        title="Expand"
+        aria-label={t('call.action.expand')}
+        title={t('call.action.expand')}
         style={{
           ...controlButtonBase,
           width: 38,
@@ -689,6 +707,7 @@ const CompactContent: React.FC<ContentProps> = ({
     )}
   </div>
 );
+};
 
 export interface P2PCallSessionProps {
   kind?: 'audio' | 'video';
@@ -707,6 +726,7 @@ export const P2PCallSession: React.FC<P2PCallSessionProps> = ({
   onToggleMinimize,
   onHangup,
 }) => {
+  const t = useT();
   const controller = useActiveP2PController();
   const snapshot = useP2PSnapshot(controller);
   const roomName = useSelector((state: RootState) => state.call.roomName);
@@ -750,10 +770,10 @@ export const P2PCallSession: React.FC<P2PCallSessionProps> = ({
             boxShadow: '0 6px 18px rgba(0,0,0,0.25)',
           }}
         >
-          <span style={{ flex: 1 }}>{snapshot.notice}</span>
+          <span style={{ flex: 1 }}>{translateCallText(snapshot.notice, t)}</span>
           <button
             onClick={() => controller?.dismissNotice()}
-            aria-label="Dismiss"
+            aria-label={t('call.action.dismiss')}
             style={{
               border: 'none',
               background: 'transparent',

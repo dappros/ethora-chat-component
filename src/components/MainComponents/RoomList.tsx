@@ -481,7 +481,7 @@ const RoomList: React.FC<RoomListProps> = ({
   const menuOptions = useMemo(
     () => [
       {
-        label: 'Profile',
+        label: t('menu.profile'),
         icon: null,
         onClick: () => {
           dispatch(setActiveModal(MODAL_TYPES.PROFILE));
@@ -491,7 +491,7 @@ const RoomList: React.FC<RoomListProps> = ({
       ...(!config?.disableProfilesInteractions
         ? [
             {
-              label: 'Settings',
+              label: t('menu.settings'),
               icon: null,
               onClick: () => {
                 dispatch(setActiveModal(MODAL_TYPES.SETTINGS));
@@ -512,7 +512,7 @@ const RoomList: React.FC<RoomListProps> = ({
           ]
         : []),
       {
-        label: 'Logout',
+        label: t('action.logOut'),
         icon: null,
         onClick: () => handleLogout(),
       },
