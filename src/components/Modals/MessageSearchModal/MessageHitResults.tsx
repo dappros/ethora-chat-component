@@ -10,7 +10,7 @@ import {
   hitKey,
   MessageSearchHit,
 } from '../../../networking/api-requests/messageSearch.api';
-import { useT } from '../../../i18n/useT';
+import { useT, useUiLocale } from '../../../i18n/useT';
 import { buildSnippet } from './snippet';
 import { resolveSender } from './resolveSender';
 
@@ -121,12 +121,12 @@ const Snippet = styled.div`
   }
 `;
 
-const formatWhen = (iso: string): string => {
+const formatWhen = (iso: string, locale?: string): string => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   const sameYear = date.getFullYear() === new Date().getFullYear();
   try {
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(locale, {
       day: 'numeric',
       month: 'short',
       ...(sameYear ? {} : { year: 'numeric' }),
@@ -212,6 +212,7 @@ export const MessageHitList: React.FC<MessageHitListProps> = ({
   onOpen,
 }) => {
   const t = useT();
+  const uiLocale = useUiLocale();
   const { rooms, senderName, isReachable } = useMessageHitActions();
   return (
     <ResultList>
@@ -228,7 +229,7 @@ export const MessageHitList: React.FC<MessageHitListProps> = ({
                   ? `${rooms[hit.room]?.title || t('search.messages.chat')} · ${senderName(hit)}`
                   : senderName(hit)}
               </span>
-              <span>{formatWhen(hit.createdAt)}</span>
+              <span>{formatWhen(hit.createdAt, uiLocale)}</span>
             </ResultHead>
             <Snippet>
               {buildSnippet(hit.body, query).map((part, index) =>

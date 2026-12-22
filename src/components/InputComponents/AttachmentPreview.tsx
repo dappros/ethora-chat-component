@@ -29,7 +29,7 @@ const removeButtonStyle: React.CSSProperties = {
   position: 'absolute',
   backgroundColor: 'var(--ethora-color-bg, #fff)',
   top: 4,
-  right: 4,
+  insetInlineEnd: 4,
   height: 20,
   width: 20,
   borderRadius: 'var(--ethora-radius-full, 999px)',

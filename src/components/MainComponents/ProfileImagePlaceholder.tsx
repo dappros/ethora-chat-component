@@ -198,10 +198,10 @@ export const ProfileImagePlaceholder: React.FC<
       {cropFile && <AvatarCropDialog file={cropFile} onCancel={() => setCropFile(null)} onSave={(file) => { setCropFile(null); upload?.onUpload(file); }} />}
       {online && !greyed && (
         <span
-          aria-label="online"
+          aria-label={t('presence.online')}
           style={{
             position: 'absolute',
-            right: 0,
+            insetInlineEnd: 0,
             bottom: 0,
             width: Math.max(8, Math.round(size * 0.28)),
             height: Math.max(8, Math.round(size * 0.28)),

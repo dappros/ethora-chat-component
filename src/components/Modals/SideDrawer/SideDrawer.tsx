@@ -313,7 +313,7 @@ const DrawerChevron = styled.span`
 // only by this row, and drawing it with `currentColor` lets the row's own
 // token-driven color drive it (no hardcoded hex).
 const ChevronRight = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+  <svg className="ethora-mirror-rtl" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
     <path
       d="M6 3.5L10.5 8L6 12.5"
       stroke="currentColor"

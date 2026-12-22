@@ -5,6 +5,7 @@ import cropStyles from 'react-image-crop/dist/ReactCrop.css?inline';
 import styled from 'styled-components';
 import { useModalDismiss, FOCUSABLE_SELECTOR } from '../../hooks/useModalDismiss';
 import { useT } from '../../i18n/useT';
+import { useUiDirection } from '../../i18n/ChatDirection';
 
 const Backdrop = styled.div`
   position: fixed; inset: 0; z-index: 2147483647;
@@ -64,10 +65,12 @@ export function AvatarCropDialog({ file, onCancel, onSave }: Props) {
     }, 'image/png');
   };
 
+  const direction = useUiDirection();
+
   return createPortal(
     <Backdrop onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel(); }}>
       <style>{cropStyles}</style>
-      <Panel ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
+      <Panel ref={panelRef} dir={direction} role="dialog" aria-modal="true" aria-labelledby={titleId}
         onKeyDown={(event) => {
           if (event.key !== 'Tab') return;
           const controls = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []);
@@ -77,7 +80,7 @@ export function AvatarCropDialog({ file, onCancel, onSave }: Props) {
           else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
         }}>
         <h2 id={titleId}>{t('avatar.cropTitle')}</h2>
-        <div className="crop-image">
+        <div className="crop-image" dir="ltr">
           {url && <ReactCrop crop={crop} aspect={1} circularCrop keepSelection onChange={(_, percent) => setCrop(percent)}>
             <img ref={imageRef} src={url} alt={t('avatar.cropTitle')}
               onError={() => setError(true)}

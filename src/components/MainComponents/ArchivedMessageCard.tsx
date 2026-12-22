@@ -3,7 +3,7 @@ import styled from 'styled-components';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '../../roomStore';
 import { clearArchivedMessage } from '../../roomStore/roomsSlice';
-import { useT } from '../../i18n/useT';
+import { useT, useUiLocale } from '../../i18n/useT';
 import { fadeInAnimation } from '../../styles/motion';
 
 const Scrim = styled.div`
@@ -79,16 +79,16 @@ const CloseButton = styled.button`
   cursor: pointer;
 `;
 
-const formatWhen = (iso: string): string => {
+const formatWhen = (iso: string, locale?: string): string => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   try {
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(locale, {
       dateStyle: 'medium',
       timeStyle: 'short',
     }).format(date);
   } catch {
-    return date.toLocaleString();
+    return date.toLocaleString(locale);
   }
 };
 
@@ -100,6 +100,7 @@ const formatWhen = (iso: string): string => {
  */
 const ArchivedMessageCard: React.FC<{ roomJID: string }> = ({ roomJID }) => {
   const t = useT();
+  const uiLocale = useUiLocale();
   const dispatch = useDispatch();
   const message = useSelector(
     (state: RootState) => state.rooms.archivedMessage
@@ -139,7 +140,7 @@ const ArchivedMessageCard: React.FC<{ roomJID: string }> = ({ roomJID }) => {
         <Head>
           <div>
             <strong>{message.sender}</strong>
-            <Meta>{formatWhen(message.createdAt)}</Meta>
+            <Meta>{formatWhen(message.createdAt, uiLocale)}</Meta>
           </div>
         </Head>
         <Body>{message.body}</Body>

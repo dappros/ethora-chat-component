@@ -35,7 +35,7 @@ const MediaCaption: React.FC<MediaCaptionProps> = ({ message, onMentionClick }) 
 
   return (
     <CaptionText data-testid="media-caption">
-      <div className="message-body">
+      <div className="message-body" dir="auto">
         {parseMessageBody({
           text: resolved.text,
           mentions: resolved.mentions,

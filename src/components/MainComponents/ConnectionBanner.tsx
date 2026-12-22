@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { MOTION_EASE, reducedMotion } from '../../styles/motion';
+import { useT } from '../../i18n/useT';
 
 const slideDown = keyframes`
   from {
@@ -42,27 +43,28 @@ interface ConnectionBannerProps {
 }
 
 const ConnectionBanner: React.FC<ConnectionBannerProps> = ({
-  message = 'Connection lost. Retrying...',
+  message,
   isGivenUp,
-  givenUpMessage = 'Connection lost.',
+  givenUpMessage,
   onRetry,
 }) => {
+  const t = useT();
   const [gaveUp, setGaveUp] = useState(false);
   useEffect(() => {
     if (!isGivenUp) return;
     const id = setInterval(() => setGaveUp(isGivenUp()), 1000);
     return () => clearInterval(id);
   }, [isGivenUp]);
-  if (!gaveUp) return <BannerContainer>{message}</BannerContainer>;
+  if (!gaveUp) return <BannerContainer>{message ?? t('connection.retrying')}</BannerContainer>;
   return (
     <BannerContainer>
-      {givenUpMessage}{' '}
+      {givenUpMessage ?? `${t('call.error.p2pConnectionLost')}.`}{' '}
       <button
         type="button"
         onClick={onRetry}
         style={{ font: 'inherit', cursor: 'pointer' }}
       >
-        Retry
+        {t('message.retry')}
       </button>
     </BannerContainer>
   );

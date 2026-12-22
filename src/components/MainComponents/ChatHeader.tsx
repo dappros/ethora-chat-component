@@ -265,12 +265,14 @@ const getDisplayCount = (room: IRoom | undefined): number => {
 // `showLanguageSelector` defaults to true - only an explicit `false` hides
 // the in-chat picker, e.g. for a host that drives the reader's language
 // itself via config.translates.readerLocale and would otherwise show a
-// second, redundant control.
+// second, redundant control. An empty `languages` is an install without a
+// translation server: there is nothing to pick.
 export const shouldShowLanguageSelector = (
   translatesConfig: IConfig['translates'] | undefined
 ): boolean =>
   !!translatesConfig?.enabled &&
-  translatesConfig?.showLanguageSelector !== false;
+  translatesConfig?.showLanguageSelector !== false &&
+  translatesConfig?.languages?.length !== 0;
 
 const ChatHeader: React.FC<ChatHeaderProps> = ({
   currentRoom,

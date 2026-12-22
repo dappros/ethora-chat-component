@@ -581,12 +581,12 @@ export const AudioGlyph = () => (
 );
 
 /** Format a message timestamp for the viewer header; empty when unknown. */
-export const formatViewerDate = (iso?: string): string => {
+export const formatViewerDate = (iso?: string, locale?: string): string => {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   try {
-    return date.toLocaleString(undefined, {
+    return date.toLocaleString(locale, {
       dateStyle: 'medium',
       timeStyle: 'short',
     });

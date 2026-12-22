@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { IConfig } from '../../types/types';
 import { resolveIconColor } from '../../helpers/resolveIconColor';
+import { useT } from '../../i18n/useT';
 
 // Colours live here (not inline) so dark scheme can override them via the
 // root's data-ethora-color-scheme attribute; light keeps the old literals.
@@ -91,6 +92,7 @@ interface NotificationPermissionBannerProps {
 const NotificationPermissionBanner: React.FC<
   NotificationPermissionBannerProps
 > = ({ config, requestPermission }) => {
+  const t = useT();
   const banner = config?.pushNotifications?.permissionBanner;
   const pushEnabled = config?.pushNotifications?.enabled === true;
 
@@ -198,7 +200,7 @@ const NotificationPermissionBanner: React.FC<
         display: 'flex',
         gap: 12,
         padding: '14px 16px',
-        borderLeft: `4px solid ${accent}`,
+        borderInlineStart: `4px solid ${accent}`,
         borderRadius: 10,
         boxShadow: '0 8px 24px rgba(0, 0, 0, 0.16)',
         fontFamily: 'var(--ethora-font-family, inherit)',
@@ -238,7 +240,7 @@ const NotificationPermissionBanner: React.FC<
               opacity: busy ? 0.7 : 1,
             }}
           >
-            {busy ? 'Requesting…' : buttonLabel}
+            {busy ? t('notification.requesting') : buttonLabel}
           </button>
         )}
       </div>
@@ -247,8 +249,8 @@ const NotificationPermissionBanner: React.FC<
         <DismissButton
           type="button"
           onClick={handleDismiss}
-          aria-label="Dismiss"
-          title="Dismiss"
+          aria-label={t('call.action.dismiss')}
+          title={t('call.action.dismiss')}
           style={{
             flex: '0 0 auto',
             alignSelf: 'flex-start',

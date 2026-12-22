@@ -271,7 +271,7 @@ const MessageTranslate: FC<MessageTranslateProps> = ({
         $configColorUser={config?.colors?.secondary}
         $configColor={config?.colors?.primary}
       />
-      <CustomMessageText>{translated}</CustomMessageText>
+      <CustomMessageText dir="auto">{translated}</CustomMessageText>
       {showsMachineTranslationNotice(config) && <MachineTranslationNotice />}
       <TranslateLink $color={linkColor} onClick={() => setPhase('idle')}>
         {t('action.showOriginal')}

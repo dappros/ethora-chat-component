@@ -19,7 +19,7 @@ const baseStyle = css`
   font-style: italic;
   font-size: var(--ethora-font-size-sm, 13px);
   line-height: 1.45;
-  text-align: left;
+  text-align: start;
 `;
 
 const Base = styled.div`

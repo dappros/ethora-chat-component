@@ -68,6 +68,8 @@ export async function showCallNotification(
     scope?: string;
     useServiceWorker?: boolean;
     onClick?: () => void;
+    /** Answer / Decline in the interface language; English when omitted. */
+    actions?: { action: string; title: string }[];
     /** When the call stops ringing (the token's exp), ms since epoch, if known. */
     expiresAt?: number | null;
   } = {}
@@ -82,7 +84,7 @@ export async function showCallNotification(
       try {
         await registration.showNotification(title, {
           ...options,
-          actions: CALL_NOTIFICATION_ACTIONS,
+          actions: opts.actions ?? CALL_NOTIFICATION_ACTIONS,
         } as NotificationOptions);
       } catch {
         // fall through to the page notification
@@ -210,6 +212,8 @@ export async function showMissedCallNotification(
     scope?: string;
     useServiceWorker?: boolean;
     onClick?: () => void;
+    /** In the interface language; English when omitted. */
+    text?: { title: string; body: string };
   } = {}
 ): Promise<void> {
   if (typeof window === 'undefined') return;
@@ -218,11 +222,12 @@ export async function showMissedCallNotification(
 
   const room = String(call.roomBareName || '').split('@')[0].trim();
   const tag = `missed-call:${room || call.key}`;
-  const title = `Missed ${call.kind === 'audio' ? 'audio' : 'video'} call${
-    call.callerName ? ` · ${call.callerName}` : ''
-  }`;
+  const label =
+    opts.text?.title ??
+    `Missed ${call.kind === 'audio' ? 'audio' : 'video'} call`;
+  const title = `${label}${call.callerName ? ` · ${call.callerName}` : ''}`;
   const options = {
-    body: 'Tap to open the chat',
+    body: opts.text?.body ?? 'Tap to open the chat',
     icon: opts.icon,
     badge: opts.badge,
     tag,

@@ -1115,6 +1115,8 @@ const SendInput: React.FC<SendInputProps> = ({
                   }}
                   placeholder={placeholderText || t('input.placeholder')}
                   value={message}
+                // The typed text picks its own direction; the placeholder keeps the interface's.
+                dir={message ? 'auto' : undefined}
                   onChange={handleInputChange}
                   onKeyDown={handleKeyDown}
                   onPaste={handlePaste}
@@ -1135,6 +1137,8 @@ const SendInput: React.FC<SendInputProps> = ({
                 $colorBg={config?.colors?.colorInput}
                 placeholder={placeholderText || t('input.placeholder')}
                 value={message}
+                // The typed text picks its own direction; the placeholder keeps the interface's.
+                dir={message ? 'auto' : undefined}
                 onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
                 onPaste={handlePaste}

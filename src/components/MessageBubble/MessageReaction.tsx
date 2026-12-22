@@ -184,7 +184,7 @@ const Tooltip = styled.span<{
   font-size: 12px;
   font-weight: 400;
   line-height: 1.4;
-  text-align: left;
+  text-align: start;
   white-space: normal;
   pointer-events: none;
   /* Not rendered until hover or focus: a hidden box would still widen the
@@ -278,12 +278,16 @@ const ReactionChip: FC<ReactionChipProps> = ({
     const el = wrapRef.current;
     if (!el || typeof window === 'undefined') return;
     const rect = el.getBoundingClientRect();
+    // 'start' / 'end' are mirrored with the interface; the rect is not.
+    const rtl = window.getComputedStyle(el).direction === 'rtl';
+    const nearLeft = rect.left < TOOLTIP_EDGE_PX;
+    const nearRight = window.innerWidth - rect.right < TOOLTIP_EDGE_PX;
     const next: Placement = {
       below: rect.top < TOOLTIP_ROOM_ABOVE_PX,
       align:
-        rect.left < TOOLTIP_EDGE_PX
+        (rtl ? nearRight : nearLeft)
           ? 'start'
-          : window.innerWidth - rect.right < TOOLTIP_EDGE_PX
+          : (rtl ? nearLeft : nearRight)
             ? 'end'
             : 'center',
     };

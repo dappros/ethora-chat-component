@@ -601,6 +601,15 @@ export interface IConfig {
      */
     showMachineTranslationNotice?: boolean;
     /**
+     * The languages the install can translate into: pass the
+     * `translateLanguages` field of `GET /v1/apps/get-config` as-is
+     * (e.g. ["en-CA", "fr-CA", "es-US"]). The language picker in the
+     * header and the profile's language select offer these. An empty array
+     * means the install has no translation server: both are hidden. Omitted,
+     * the built-in list is offered.
+     */
+    languages?: string[];
+    /**
      * Host-provided translation function. When set, the manual Translate
      * action calls this - wire it to your own service - instead of reading
      * `message.translations` or falling back to the built-in translate

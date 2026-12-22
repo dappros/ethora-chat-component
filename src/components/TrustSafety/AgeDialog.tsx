@@ -12,6 +12,7 @@ import {
   errorCodeOf,
   statusOf,
 } from '../../networking/api-requests/trustSafety.api';
+import { useUiDirection } from '../../i18n/ChatDirection';
 
 const Backdrop = styled.div`
   position: fixed;
@@ -156,6 +157,7 @@ interface AgeDialogProps {
  */
 export const AgeDialog: React.FC<AgeDialogProps> = ({ onCancel, onDeclared }) => {
   const t = useT();
+  const direction = useUiDirection();
   const store = useStore();
   const titleId = useId();
   const descriptionId = useId();
@@ -216,6 +218,7 @@ export const AgeDialog: React.FC<AgeDialogProps> = ({ onCancel, onDeclared }) =>
     >
       <Panel
         ref={panelRef}
+        dir={direction}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

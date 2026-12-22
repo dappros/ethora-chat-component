@@ -24,7 +24,7 @@ const SealedCard = styled.button`
   width: 240px;
   max-width: 100%;
   padding: 8px 10px;
-  text-align: left;
+  text-align: start;
   border-radius: var(--ethora-radius-sm, 8px);
   background-color: var(--ethora-color-bg-subtle, #f3f6fc);
   border: 1px solid var(--ethora-color-border, transparent);

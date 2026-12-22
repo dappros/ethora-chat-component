@@ -1,5 +1,6 @@
 import { DeleteIcon } from '../../assets/icons';
 import { styled } from 'styled-components';
+import { useT } from '../../i18n/useT';
 
 const Container = styled.div`
   display: inline-flex;
@@ -32,12 +33,13 @@ const IconWrap = styled.span`
 `;
 
 export const DeletedMessage = () => {
+  const t = useT();
   return (
-    <Container aria-label="Deleted message">
+    <Container aria-label={t('message.deleted')}>
       <IconWrap>
         <DeleteIcon width={14} height={14} fill="#8C8C8C" />
       </IconWrap>
-      <span>This message was deleted</span>
+      <span>{t('message.deletedNotice')}</span>
     </Container>
   );
 };

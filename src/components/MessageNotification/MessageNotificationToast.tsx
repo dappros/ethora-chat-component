@@ -9,6 +9,7 @@ import { isSvgFile } from '../../helpers/fileKind';
 import { getAttachmentName, getMessageAttachments, isMediaMessage } from '../../helpers/attachments';
 import { getMessageCaption } from '../../helpers/caption';
 import { safeImageUrl } from '../../helpers/safeUrl';
+import { useT, useUiLocale } from '../../i18n/useT';
 
 export interface MessageNotificationData {
   id: string;
@@ -236,7 +237,7 @@ const MediaIndicator = styled.div`
   }
 `;
 
-const formatTime = (timestamp: number): string => {
+const formatTime = (timestamp: number, locale?: string): string => {
   const date = new Date(timestamp);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
@@ -245,7 +246,7 @@ const formatTime = (timestamp: number): string => {
   if (diffMins < 1) return 'now';
   if (diffMins < 60) return `${diffMins}m`;
   if (diffMins < 1440) return `${Math.floor(diffMins / 60)}h`;
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(locale);
 };
 
 const mediaPreviewLabel = (message: IMessage): string => {
@@ -288,6 +289,8 @@ const MessageNotificationToast: React.FC<MessageNotificationToastProps> = ({
   onNavigateToMessage,
   duration,
 }) => {
+  const t = useT();
+  const uiLocale = useUiLocale();
   const [isClosing, setIsClosing] = React.useState(false);
 
   React.useEffect(() => {
@@ -348,12 +351,12 @@ const MessageNotificationToast: React.FC<MessageNotificationToastProps> = ({
 
   return (
     <ToastContainer $isClosing={isClosing} onClick={handleClick}>
-      <CloseButton onClick={handleCloseClick} aria-label="Close notification">
+      <CloseButton onClick={handleCloseClick} aria-label={t('notification.close')}>
         ×
       </CloseButton>
       <Header>
         <RoomName title={roomName}>{roomName}</RoomName>
-        <Timestamp>{formatTime(timestamp)}</Timestamp>
+        <Timestamp>{formatTime(timestamp, uiLocale)}</Timestamp>
       </Header>
       <MessageContent>
         <Avatar $photoURL={userPhotoURL} data-testid="notification-avatar" />

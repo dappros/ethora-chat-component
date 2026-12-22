@@ -57,6 +57,7 @@ export const THREE_COLUMN_MIN_WIDTH_PX = 1280;
 // forward to the shared modal primitives (see components/Modals/motionVariants.ts).
 import { useExitTransition } from '../../hooks/useExitTransition';
 import { MOTION_BASE_MS, MOTION_FAST_MS } from '../../styles/motion';
+import { useT } from '../../i18n/useT';
 interface ChatWrapperProps {
   token?: string;
   room?: IRoom;
@@ -73,6 +74,7 @@ const ChatWrapper: FC<ChatWrapperProps> = ({
   roomJID,
   scheduledCallSlug,
 }) => {
+  const t = useT();
   const { CustomMessageComponent } = useCustomComponents();
   const resolvedMessageComponent = CustomMessageComponent || Message;
   const { user, activeModal, deleteModal } = useChatSettingState();
@@ -361,12 +363,12 @@ const ChatWrapper: FC<ChatWrapperProps> = ({
           ...MainComponentStyles,
         }}
       >
-        <ConnectionBanner message="Connection lost. Retrying..." />
+        <ConnectionBanner message={t('connection.retrying')} />
         <StyledLoaderWrapper
           style={{ alignItems: 'center', flexDirection: 'column', gap: '10px' }}
         >
           <Loader color={config?.colors?.primary} style={{ margin: '0px' }} />
-          <div>Connecting...</div>
+          <div>{t('call.connecting')}</div>
         </StyledLoaderWrapper>
       </ChatWrapperBox>
     );
@@ -385,7 +387,7 @@ const ChatWrapper: FC<ChatWrapperProps> = ({
         style={{ alignItems: 'center', flexDirection: 'column', gap: '10px' }}
       >
         {config.enableRoomsRetry.helperText ||
-          "We couldn't create any chat room."}
+          t('room.createFailed')}
       </StyledLoaderWrapper>
     );
   }
@@ -437,7 +439,7 @@ const ChatWrapper: FC<ChatWrapperProps> = ({
         >
           {isConnectionLost && (
             <ConnectionBanner
-              message="Connection lost. Reconnecting..."
+              message={t('connection.lost')}
               isGivenUp={() => !!client?.reconnectGaveUp}
               onRetry={() => client?.retryNow()}
             />
@@ -523,14 +525,14 @@ const ChatWrapper: FC<ChatWrapperProps> = ({
           style={{ alignItems: 'center', flexDirection: 'column', gap: '10px' }}
         >
           <Loader color={config?.colors?.primary} style={{ margin: '0px' }} />
-          <div>{loadingText || 'Loading chat...'}</div>
+          <div>{loadingText || t('room.loading')}</div>
         </StyledLoaderWrapper>
       )}
       {deleteModalExit.shouldRender && (
         <ModalWrapper
-          title="Delete Message"
-          description="Are you sure you want to delete this message?"
-          buttonText="Delete"
+          title={t('modal.deleteMessage.title')}
+          description={t('modal.deleteMessage.description')}
+          buttonText={t('action.delete')}
           backgroundColorButton="#E53935"
           handleClick={handleDeleteClick}
           handleCloseModal={handleCloseDeleteModal}

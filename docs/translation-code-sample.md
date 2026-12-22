@@ -11,7 +11,7 @@ Both are driven by the locale you already know on the client (the device languag
 
 ## 1. Static UI i18n
 
-Pass the device/user locale. Captions resolve to the base language (`fr-CA` -> `fr`). Built-in languages: **en, fr, es**.
+Pass the device/user locale. Captions resolve to the base language (`fr-CA` -> `fr`). Built-in languages: **en, zh, es, ar, pt, uk, ja, tr, vi, ko, id, fr, it** (and ht). Arabic also switches the chat to a right-to-left layout.
 
 ```ts
 const config = {
